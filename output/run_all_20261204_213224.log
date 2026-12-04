@@ -1,0 +1,222 @@
+Setup complete. Seed: 2026 
+R version: R version 4.5.2 (2025-10-31) 
+Working directory: project root
+
+======================================================================
+STAGE 1: DATA ACQUISITION, AUDIT AND CLEANING
+======================================================================
+
+Source URL: https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv 
+Raw file:   data/telco_churn.csv 
+Rows:       7043 
+Columns:    21 
+
+--- 2.1 Column names and types as read -------------------------------
+           column     class
+       customerID character
+           gender character
+    SeniorCitizen   numeric
+          Partner character
+       Dependents character
+           tenure   numeric
+     PhoneService character
+    MultipleLines character
+  InternetService character
+   OnlineSecurity character
+     OnlineBackup character
+ DeviceProtection character
+      TechSupport character
+      StreamingTV character
+  StreamingMovies character
+         Contract character
+ PaperlessBilling character
+    PaymentMethod character
+   MonthlyCharges   numeric
+     TotalCharges   numeric
+            Churn character
+
+--- 2.2 Missing values ------------------------------------------------
+     variable missing percent
+ TotalCharges      11    0.16
+
+Rows with at least one missing value: 11 (0.16% of rows)
+Largest number of missing values in any one row: 1 of 21 columns
+The brief allows up to 30% of observations with missing data; the file is
+far inside that limit, and the 11 affected rows are examined in 2.5.
+
+--- 2.3 Duplicate rows and identifiers --------------------------------
+Fully duplicated rows:       0 
+Duplicated customer IDs:     0 
+Unique customer IDs:         7043 
+Blank customer IDs:          0 
+
+--- 2.4 Constant columns ----------------------------------------------
+         variable unique_values
+           gender             2
+    SeniorCitizen             2
+          Partner             2
+       Dependents             2
+     PhoneService             2
+ PaperlessBilling             2
+            Churn             2
+
+--- 2.5 Numeric ranges and the TotalCharges blanks ---------------------
+  min q1.25% median   mean q3.75%  max
+  0.0    9.0   29.0   32.4   55.0   72
+ 18.2   35.5   70.3   64.8   89.8  119
+ 18.8  401.4 1397.5 2283.3 3794.7 8685
+
+TotalCharges blank: 11 
+Tenure of the blank rows: 0 
+MonthlyCharges of the blank rows: 19.7, 19.85, 20, 20.25, 25.35, 25.75, 52.55, 56.05, 61.9, 73.35, 80.85 
+All blank TotalCharges belong to tenure-zero customers: TRUE 
+
+--- 2.6 Internal consistency: TotalCharges against tenure ---------------
+Customers with tenure > 0: 7032 
+Ratio TotalCharges / (tenure * MonthlyCharges):
+   0%    5%   50%   95%  100% 
+0.689 0.924 1.000 1.075 1.573 
+Correlation between TotalCharges and tenure:  0.826 
+
+--- 2.7 Categorical level counts --------------------------------------
+gender             Male=3555; Female=3488
+SeniorCitizen      0=5901; 1=1142
+Partner            No=3641; Yes=3402
+Dependents         No=4933; Yes=2110
+PhoneService       Yes=6361; No=682
+MultipleLines      No=3390; Yes=2971; No phone service=682
+InternetService    Fiber optic=3096; DSL=2421; No=1526
+OnlineSecurity     No=3498; Yes=2019; No internet service=1526
+OnlineBackup       No=3088; Yes=2429; No internet service=1526
+DeviceProtection   No=3095; Yes=2422; No internet service=1526
+TechSupport        No=3473; Yes=2044; No internet service=1526
+StreamingTV        No=2810; Yes=2707; No internet service=1526
+StreamingMovies    No=2785; Yes=2732; No internet service=1526
+Contract           Month-to-month=3875; Two year=1695; One year=1473
+PaperlessBilling   Yes=4171; No=2872
+PaymentMethod      Electronic check=2365; Mailed check=1612; Bank transfer (automatic)=1544; Credit card (automatic)=1522
+Churn              No=5174; Yes=1869
+
+--- 2.8 Target balance ------------------------------------------------
+
+  No  Yes 
+5174 1869 
+Churn rate: 26.54% 
+Class ratio (no : yes): 2.77 : 1 
+The classes are imbalanced. Accuracy alone would therefore be misleading,
+because always predicting 'No' would score about 73%. The comparison in
+later stages uses AUC, PR-AUC, sensitivity and specificity as well.
+
+--- 3. Cleaning decisions --------------------------------------------
+
+--- 4. Post-cleaning checks ------------------------------------------
+Rows: 7043   Columns: 20 
+Missing values remaining: 0 
+Predictors (excluding the target): 19 
+Numeric predictors: tenure, monthly_charges, total_charges
+Categorical predictors: 16 
+Rows where tenure is 0 and total_charges is 0: 11 
+Factor levels after the collapse:
+  multiple_lines     No, Yes
+  online_security    No, Yes
+  online_backup      No, Yes
+  device_protection  No, Yes
+  tech_support       No, Yes
+  streaming_tv       No, Yes
+  streaming_movies   No, Yes
+Churn: No=5174; Yes=1869 
+
+Cleaned table written to: data/processed/churn_clean.rds 
+Stage 1 complete.
+======================================================================
+STAGE 2: EXPLORATORY DATA ANALYSIS
+======================================================================
+
+--- 1. Target distribution -------------------------------------------
+
+  No  Yes 
+5174 1869 
+Churn rate: 26.54%  (95% CI 25.52% to 27.58%)
+
+--- 2. Churn by contract ---------------------------------------------
+       contract    n churned rate_pct lower upper
+ Month-to-month 3875    1655    42.71  41.2  44.3
+       One year 1473     166    11.27   9.8  13.0
+       Two year 1695      48     2.83   2.1   3.7
+  figure saved: figures/fig01_churn_by_contract.png 
+
+--- 3. Churn by tenure -----------------------------------------------
+ tenure_bin    n churned rate_pct lower upper
+        0-5 1371     744     54.3  51.6  56.9
+       6-11  698     255     36.5  33.0  40.2
+      12-17  568     191     33.6  29.9  37.6
+      18-23  479     118     24.6  21.0  28.7
+      24-29  453     101     22.3  18.7  26.4
+      30-35  423      92     21.7  18.1  25.9
+      36-41  364      79     21.7  17.8  26.2
+      42-47  384      67     17.4  14.0  21.6
+      48-53  416      64     15.4  12.2  19.2
+      54-59  404      59     14.6  11.5  18.4
+      60-65  450      36      8.0   5.8  10.9
+      66-72 1033      63      6.1   4.8   7.7
+  figure saved: figures/fig02_churn_by_tenure.png 
+
+--- 4. Churn by internet service and payment method -------------------
+ internet_service            payment_method    n churned rate_pct
+              DSL          Electronic check  648     207     31.9
+              DSL              Mailed check  613     127     20.7
+              DSL   Credit card (automatic)  594      72     12.1
+              DSL Bank transfer (automatic)  566      53      9.4
+      Fiber optic          Electronic check 1595     849     53.2
+      Fiber optic              Mailed check  258     110     42.6
+      Fiber optic Bank transfer (automatic)  646     187     28.9
+      Fiber optic   Credit card (automatic)  597     151     25.3
+               No          Electronic check  122      15     12.3
+               No              Mailed check  741      71      9.6
+               No Bank transfer (automatic)  332      18      5.4
+               No   Credit card (automatic)  331       9      2.7
+  figure saved: figures/fig03_churn_service_payment.png 
+
+--- 5. Strength of association with churn ----------------------------
+          variable cramers_v levels
+          contract     0.410      3
+  internet_service     0.322      3
+    payment_method     0.303      4
+ paperless_billing     0.192      2
+   online_security     0.171      2
+      tech_support     0.165      2
+        dependents     0.164      2
+    senior_citizen     0.151      2
+           partner     0.150      2
+     online_backup     0.082      2
+ device_protection     0.066      2
+      streaming_tv     0.063      2
+  streaming_movies     0.061      2
+    multiple_lines     0.040      2
+     phone_service     0.012      2
+            gender     0.009      2
+
+Point-biserial correlation with churn (positive means higher churn):
+  tenure           r = -0.352
+  monthly_charges  r = +0.193
+  total_charges    r = -0.198
+  figure saved: figures/fig05_association.png 
+
+--- 6. Charges by churn status ----------------------------------------
+ churn monthly_charges_median monthly_charges_mean total_charges_median
+    No                     64                   61                 1680
+   Yes                     80                   74                  704
+ total_charges_mean tenure_median tenure_mean
+               2550            38          38
+               1532            10          18
+
+Standardised mean difference (churned minus retained):
+  monthly_charges  +0.45
+  total_charges    -0.46
+  tenure           -0.85
+  figure saved: figures/fig04_charges_by_churn.png 
+
+Stage 2 complete. Five figures written to figures 
+
+Run finished: 2026-12-04 21:32:31 
+Elapsed: 0.11 minutes
