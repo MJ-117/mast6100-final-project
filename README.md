@@ -97,7 +97,9 @@ Results are reported in `report/` once stage 6 is complete. Every number in the
 report is printed by the code in this repository: the run log in `output/` can
 be compared against the report directly.
 
-## Declaration
+## Source and acknowledgements
 
-The code and report are my own work for MAST6100. The dataset is public and is
-cited in the report. No third-party analysis code was copied.
+The dataset is the public IBM Telco Customer Churn sample, cited in the report
+and in `data/DATA_DICTIONARY.md`. The analysis code in this repository was
+written for this project; no third-party analysis code was copied. Methods
+follow the MAST6100 course material and the references listed in the report.
