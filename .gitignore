@@ -1,0 +1,10 @@
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+data/processed/
+output/*.rds
+report/*.aux
+report/*.log
+report/*.out
