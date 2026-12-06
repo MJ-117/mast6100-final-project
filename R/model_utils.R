@@ -7,6 +7,16 @@
 # models are compared using slightly different definitions of AUC or accuracy.
 ################################################################################
 
+# ---- features ----------------------------------------------------------------
+
+# A plain column is used instead of an inline I(log1p(tenure)) term because the
+# random forest formula interface does not evaluate inline terms reliably when
+# the formula is reloaded from disk. One column keeps every model identical.
+add_features <- function(d) {
+  d$log_tenure <- log1p(d$tenure)
+  d
+}
+
 # ---- splitting ---------------------------------------------------------------
 
 # Stratified split: take the same proportion from each class, so the training

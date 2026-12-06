@@ -38,7 +38,7 @@ cat("======================================================================\n")
 cat("STAGE 3: LOGISTIC REGRESSION AND LINEAR DISCRIMINANT ANALYSIS\n")
 cat("======================================================================\n\n")
 
-clean <- readRDS(path_data_clean)
+clean <- add_features(readRDS(path_data_clean))
 clean$row_id <- seq_len(nrow(clean))
 
 ##### 1. SPLIT AND FOLDS #######################################################
@@ -66,7 +66,7 @@ saveRDS(list(train_idx = train_idx, test_idx = test_idx, folds = folds),
 
 ##### 2. PREDICTOR SETS AND FORMULAS ############################################
 
-pred_all      <- setdiff(names(clean), c("churn", "row_id"))
+pred_all      <- setdiff(names(clean), c("churn", "row_id", "log_tenure"))
 pred_no_total <- setdiff(pred_all, "total_charges")
 pred_core     <- setdiff(pred_no_total, "monthly_charges")
 pred_log      <- setdiff(pred_core, "tenure")
@@ -74,7 +74,7 @@ pred_log      <- setdiff(pred_core, "tenure")
 f_full     <- reformulate(pred_all, response = "churn")
 f_no_total <- reformulate(pred_no_total, response = "churn")
 f_core     <- reformulate(pred_core, response = "churn")
-f_log      <- reformulate(c(pred_log, "I(log1p(tenure))"), response = "churn")
+f_log      <- reformulate(c(pred_log, "log_tenure"), response = "churn")
 
 cat("--- 2. Specifications -------------------------------------------------\n")
 cat("Full:    ", deparse(f_full), "\n")
@@ -223,8 +223,8 @@ print_table(glm_or %>%
               mutate(across(c(estimate, std_error, odds_ratio, or_lower, or_upper), ~ round(.x, 3)),
                      p_value = signif(p_value, 3)), digits = 3)
 
-if ("I(log1p(tenure))" %in% glm_or$term) {
-  b <- glm_or$estimate[glm_or$term == "I(log1p(tenure))"]
+if ("log_tenure" %in% glm_or$term) {
+  b <- glm_or$estimate[glm_or$term == "log_tenure"]
   cat(sprintf("\nTenure: odds ratio per doubling of tenure = %.3f\n", exp(b * log(2))))
   cat("Interpretation: doubling tenure multiplies the odds of churn by that factor.\n")
 }
