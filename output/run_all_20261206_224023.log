@@ -231,7 +231,7 @@ Churn rate per fold: 26.55%, 26.57%, 26.57%, 26.50%, 26.50%
 Full:     churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method +      monthly_charges + total_charges 
 No total: churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method +      monthly_charges 
 Core:     churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method 
-Log:      churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + I(log1p(tenure)) 
+Log:      churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + log_tenure 
 
 --- 3. Five-fold cross-validation -------------------------------------
   fitting glm_full ... done
@@ -276,7 +276,7 @@ coefficients that can be interpreted, so a high VIF is treated as a defect
 even when the AUC is good.
 
 --- 5. Chosen GLM fitted on the development set ------------------------
-Formula: churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + I(log1p(tenure)) 
+Formula: churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + log_tenure 
 AIC: 4054.02   Residual deviance: 4010.02   df: 4907 
 McFadden pseudo R-squared: 0.297 
 
@@ -298,7 +298,7 @@ Collinearity check (generalised VIF):
           contract  1.5  2       1.1
  paperless_billing  1.1  1       1.1
     payment_method  1.4  3       1.1
-  I(log1p(tenure))  2.1  1       1.5
+        log_tenure  2.1  1       1.5
 Largest generalised VIF root: 1.46 
 
 Odds ratios, ordered by absolute log-odds:
@@ -307,7 +307,7 @@ Odds ratios, ordered by absolute log-odds:
            internet_serviceFiber optic    0.986     0.113      2.680    2.146
                            (Intercept)    0.903     0.204      2.468    1.654
                     internet_serviceNo   -0.739     0.164      0.477    0.346
-                      I(log1p(tenure))   -0.702     0.049      0.496    0.450
+                            log_tenure   -0.702     0.049      0.496    0.450
                       contractOne year   -0.640     0.127      0.527    0.411
                       phone_serviceYes   -0.576     0.156      0.562    0.414
                   paperless_billingYes    0.410     0.091      1.507    1.261
@@ -354,6 +354,77 @@ Interpretation: doubling tenure multiplies the odds of churn by that factor.
 
 Stage 3 complete. The test rows remain untouched:
   test rows saved in output/split.rds: 2114 
+======================================================================
+STAGE 4: CLASSIFICATION TREE AND RANDOM FOREST
+======================================================================
 
-Run finished: 2026-12-06 22:34:03 
-Elapsed: 0.21 minutes
+Development rows: 4929   Folds: 5 
+Formula reused from stage 3: churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + log_tenure 
+
+--- 1. Tree: tuning the cost-complexity parameter ---------------------
+    cp   auc brier splits
+ 0.000 0.805 0.151     71
+ 0.001 0.807 0.148     56
+ 0.003 0.809 0.144     24
+ 0.010 0.793 0.148      4
+ 0.030 0.792 0.148      4
+Chosen cp: 0.003   (cross-validated AUC 0.8093 )
+A tree with cp near zero grows until every leaf is pure or too small; the
+tuning table shows whether that complexity buys any held-out accuracy.
+
+Final tree:  46 splits and 24 leaves
+Resubstitution accuracy: 0.817 
+
+Ten most important splits in the final tree (by improvement):
+                    improve count     index
+contract          312.96154  4929  1.000000
+log_tenure        200.57369  4929  2.917405
+internet_service  184.56349  4929  2.000000
+payment_method    175.33364  4929  3.000000
+internet_service   97.60525  2734  9.000000
+paperless_billing  71.57516  4929  4.000000
+log_tenure         61.33869  1492  2.673554
+payment_method     60.86096  2734 10.000000
+log_tenure         50.52810  2734  1.868835
+paperless_billing  33.17839  2734 11.000000
+  figure saved: figures/fig06_tree.png
+
+--- 2. Random forest: tuning mtry -------------------------------------
+ mtry   auc brier
+    2 0.829 0.142
+    4 0.820 0.145
+    6 0.813 0.148
+Chosen mtry: 2   (cross-validated AUC 0.8288 )
+
+Final forest: 1,000 trees, mtry = 2 , out-of-bag error = 0.2053 
+
+Variable importance (top 10 by mean decrease in Gini):
+          variable mean_decrease_gini mean_decrease_accuracy
+        log_tenure                204                     55
+          contract                128                     45
+  internet_service                104                     47
+    payment_method                 96                     26
+ paperless_billing                 36                     19
+   online_security                 33                     27
+      tech_support                 32                     28
+        dependents                 26                     12
+    senior_citizen                 26                     19
+           partner                 24                      9
+  figure saved: figures/fig07_importance.png 
+
+--- 3. Tree and forest at their tuned settings ------------------------
+  fitting tree_tuned ... done
+  fitting rf_tuned ... done
+
+Cross-validated metrics:
+      model   auc pr_auc brier log_loss accuracy_05 sens_05 spec_05 youden
+ tree_tuned 0.809  0.610 0.144    0.447       0.796   0.466   0.915  0.219
+   rf_tuned 0.829  0.635 0.142    0.449       0.796   0.438   0.925  0.239
+ accuracy_j sens_j spec_j
+      0.744  0.758  0.739
+      0.766  0.726  0.781
+
+Stage 4 complete. Test rows still untouched: 2114 
+
+Run finished: 2026-12-06 22:45:09 
+Elapsed: 4.78 minutes
