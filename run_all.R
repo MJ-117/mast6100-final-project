@@ -20,6 +20,7 @@ tryCatch({
   source("R/00_setup.R")
   source("R/01_data_audit.R")
   source("R/02_eda.R")
+  source("R/03_models.R")
 }, finally = {
   cat("\nRun finished:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "\n")
   cat("Elapsed:", round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 2), "minutes\n")

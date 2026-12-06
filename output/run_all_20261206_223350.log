@@ -217,6 +217,143 @@ Standardised mean difference (churned minus retained):
   figure saved: figures/fig04_charges_by_churn.png 
 
 Stage 2 complete. Five figures written to figures 
+======================================================================
+STAGE 3: LOGISTIC REGRESSION AND LINEAR DISCRIMINANT ANALYSIS
+======================================================================
 
-Run finished: 2026-12-04 21:32:31 
-Elapsed: 0.11 minutes
+--- 1. Split ----------------------------------------------------------
+Development rows: 4929   Test rows: 2114 
+Churn rate: development 26.54%, test 26.54%
+Fold sizes: 987, 986, 986, 985, 985 
+Churn rate per fold: 26.55%, 26.57%, 26.57%, 26.50%, 26.50% 
+
+--- 2. Specifications -------------------------------------------------
+Full:     churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method +      monthly_charges + total_charges 
+No total: churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method +      monthly_charges 
+Core:     churn ~ gender + senior_citizen + partner + dependents + tenure +      phone_service + multiple_lines + internet_service + online_security +      online_backup + device_protection + tech_support + streaming_tv +      streaming_movies + contract + paperless_billing + payment_method 
+Log:      churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + I(log1p(tenure)) 
+
+--- 3. Five-fold cross-validation -------------------------------------
+  fitting glm_full ... done
+  fitting glm_no_total ... done
+  fitting glm_core ... done
+  fitting glm_log ... done
+  fitting lda_log ... done
+
+Cross-validated metrics (5 folds, out-of-fold predictions):
+        model   auc pr_auc brier log_loss accuracy_05 sens_05 spec_05 youden
+     glm_full 0.843  0.649 0.137    0.420       0.801   0.547   0.893  0.299
+ glm_no_total 0.841  0.648 0.137    0.421       0.801   0.540   0.896  0.308
+     glm_core 0.841  0.649 0.137    0.421       0.801   0.539   0.895  0.285
+      glm_log 0.847  0.670 0.134    0.413       0.809   0.533   0.909  0.278
+      lda_log 0.843  0.665 0.135    0.419       0.808   0.547   0.903  0.238
+ accuracy_j sens_j spec_j max_vif
+      0.763  0.765  0.762   26.58
+      0.769  0.751  0.775   26.60
+      0.759  0.770  0.755    1.49
+      0.755  0.784  0.745    1.46
+      0.744  0.812  0.720      NA
+
+AUC by fold:
+        model auc_mean auc_sd
+     glm_core    0.841  0.003
+     glm_full    0.843  0.003
+      glm_log    0.847  0.005
+ glm_no_total    0.841  0.003
+      lda_log    0.843  0.004
+
+--- 4. Choice of GLM specification ------------------------------------
+Highest cross-validated AUC among the GLM specifications: glm_log (AUC = 0.8473)
+AUC range across GLM specifications: 0.8409 to 0.8473
+Largest VIF by specification:
+         model max_vif
+1     glm_full    26.6
+2 glm_no_total    26.6
+3     glm_core     1.5
+4      glm_log     1.5
+The chosen specification must combine the best held-out discrimination with
+coefficients that can be interpreted, so a high VIF is treated as a defect
+even when the AUC is good.
+
+--- 5. Chosen GLM fitted on the development set ------------------------
+Formula: churn ~ gender + senior_citizen + partner + dependents + phone_service +      multiple_lines + internet_service + online_security + online_backup +      device_protection + tech_support + streaming_tv + streaming_movies +      contract + paperless_billing + payment_method + I(log1p(tenure)) 
+AIC: 4054.02   Residual deviance: 4010.02   df: 4907 
+McFadden pseudo R-squared: 0.297 
+
+Collinearity check (generalised VIF):
+              term gvif df gvif_root
+            gender  1.0  1       1.0
+    senior_citizen  1.1  1       1.1
+           partner  1.4  1       1.2
+        dependents  1.3  1       1.1
+     phone_service  1.5  1       1.2
+    multiple_lines  1.4  1       1.2
+  internet_service  2.5  2       1.2
+   online_security  1.1  1       1.1
+     online_backup  1.2  1       1.1
+ device_protection  1.3  1       1.1
+      tech_support  1.2  1       1.1
+      streaming_tv  1.5  1       1.2
+  streaming_movies  1.5  1       1.2
+          contract  1.5  2       1.1
+ paperless_billing  1.1  1       1.1
+    payment_method  1.4  3       1.1
+  I(log1p(tenure))  2.1  1       1.5
+Largest generalised VIF root: 1.46 
+
+Odds ratios, ordered by absolute log-odds:
+                                  term estimate std_error odds_ratio or_lower
+                      contractTwo year   -1.630     0.206      0.196    0.131
+           internet_serviceFiber optic    0.986     0.113      2.680    2.146
+                           (Intercept)    0.903     0.204      2.468    1.654
+                    internet_serviceNo   -0.739     0.164      0.477    0.346
+                      I(log1p(tenure))   -0.702     0.049      0.496    0.450
+                      contractOne year   -0.640     0.127      0.527    0.411
+                      phone_serviceYes   -0.576     0.156      0.562    0.414
+                  paperless_billingYes    0.410     0.091      1.507    1.261
+                    online_securityYes   -0.334     0.104      0.716    0.584
+                     multiple_linesYes    0.330     0.095      1.390    1.153
+                       tech_supportYes   -0.325     0.105      0.722    0.588
+                       streaming_tvYes    0.296     0.098      1.345    1.111
+                   streaming_moviesYes    0.266     0.096      1.305    1.080
+ payment_methodCredit card (automatic)   -0.261     0.138      0.770    0.587
+                         dependentsYes   -0.245     0.109      0.783    0.632
+                     senior_citizenYes    0.228     0.102      1.256    1.028
+        payment_methodElectronic check    0.198     0.113      1.219    0.977
+                      online_backupYes   -0.164     0.092      0.849    0.709
+            payment_methodMailed check   -0.132     0.138      0.876    0.668
+                            partnerYes    0.031     0.094      1.032    0.858
+                            genderMale    0.024     0.079      1.025    0.879
+                  device_protectionYes    0.005     0.095      1.005    0.833
+ or_upper  p_value
+    0.293 2.63e-15
+    3.347 3.53e-18
+    3.683 9.77e-06
+    0.658 6.57e-06
+    0.546 1.01e-46
+    0.677 5.08e-07
+    0.763 2.25e-04
+    1.802 6.42e-06
+    0.878 1.31e-03
+    1.676 5.56e-04
+    0.887 1.91e-03
+    1.628 2.37e-03
+    1.577 5.74e-03
+    1.010 5.94e-02
+    0.970 2.53e-02
+    1.535 2.56e-02
+    1.522 7.96e-02
+    1.016 7.42e-02
+    1.149 3.39e-01
+    1.241 7.40e-01
+    1.195 7.55e-01
+    1.212 9.59e-01
+
+Tenure: odds ratio per doubling of tenure = 0.615
+Interpretation: doubling tenure multiplies the odds of churn by that factor.
+
+Stage 3 complete. The test rows remain untouched:
+  test rows saved in output/split.rds: 2114 
+
+Run finished: 2026-12-06 22:34:03 
+Elapsed: 0.21 minutes

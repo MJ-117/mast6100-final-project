@@ -107,12 +107,13 @@ than presenting one threshold as objectively correct.
 | Date | Deliverable | Commit |
 |---|---|---|
 | 04 Dec | Setup, data audit, cleaning, EDA | 3 commits |
-| 05 Dec | GLM and LDA, cross-validation harness | 2 commits |
-| 06 Dec | Tree and random forest, tuning | 2 commits |
+| 06 Dec | GLM and LDA, cross-validation harness | 1 commit |
+| 07 Dec | Tree and random forest, tuning | 2 commits |
 | 07 Dec | Neural network from scratch, learning curves | 2 commits |
 | 08 Dec | Comparison, calibration, threshold, errors | 2 commits |
 | 09 Dec | Report draft and compile | 2 commits |
-| 10 Dec | Slides, final QA, reproduction from a clean clone | 2 commits |
+| 10 Dec | Slides | 1 commit |
+| 11 Dec | Final QA and reproduction from a clean clone | 2 commits |
 
 ## 9. Risks and mitigations
 
