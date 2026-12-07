@@ -41,7 +41,7 @@ R/01_data_audit.R     download, audit, cleaning, saved modelling table
 R/02_eda.R            exploratory figures and association tables
 R/03_models.R         logistic and LDA specifications, split and cross-validation
 R/04_trees.R          classification tree and random forest tuning
-R/05_neural_network.R neural network trained from scratch in base R      (planned)
+R/05_neural_network.R neural network trained from scratch in base R
 R/06_evaluation.R     comparison, calibration, threshold analysis         (planned)
 R/model_utils.R       shared splitting, cross-validation and metric code
 run_all.R             runs every stage in order and writes a log
@@ -85,7 +85,7 @@ Testing, Issues, Resolution) in the commit message.
 | 2026-12-04 | 2 | Exploratory analysis; five figures; association tables |
 | 2026-12-06 | 3 | Logistic regression and LDA fitted; cross-validation harness built; chosen GLM at CV AUC 0.847 |
 | 2026-12-06 | 4 | Classification tree and random forest tuned; CV AUC 0.809 and 0.829 |
-| 2026-12-07 | 5 | Neural network written and trained; learning curves |
+| 2026-12-07 | 5 | Neural network built and tuned; best CV AUC 0.840 with one hidden layer of 16 |
 | 2026-12-08 | 6 | Model comparison, calibration, threshold and error analysis |
 | 2026-12-09 | 7 | Report written and compiled |
 | 2026-12-10 | 8 | Five-page slide deck prepared |
