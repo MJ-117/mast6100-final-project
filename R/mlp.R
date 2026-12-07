@@ -35,16 +35,19 @@
 }
 
 # Forward pass, returning every intermediate value the backward pass needs.
+# Biases are added with sweep(), not with matrix + vector: R recycles a vector
+# over the whole matrix in column-major order, which is only the same as one
+# bias per unit when the number of rows happens to equal the number of units.
 .forward <- function(x, w) {
-  z1 <- x %*% w$W1 + w$b1
+  z1 <- sweep(x %*% w$W1, 2, w$b1, "+")
   a1 <- .relu(z1)
   if (is.null(w$W2)) {
-    z3 <- a1 %*% w$W3 + w$b3
+    z3 <- sweep(a1 %*% w$W3, 2, w$b3, "+")
     return(list(z1 = z1, a1 = a1, p = as.numeric(.sigmoid(z3))))
   }
-  z2 <- a1 %*% w$W2 + w$b2
+  z2 <- sweep(a1 %*% w$W2, 2, w$b2, "+")
   a2 <- .relu(z2)
-  z3 <- a2 %*% w$W3 + w$b3
+  z3 <- sweep(a2 %*% w$W3, 2, w$b3, "+")
   list(z1 = z1, a1 = a1, z2 = z2, a2 = a2, p = as.numeric(.sigmoid(z3)))
 }
 

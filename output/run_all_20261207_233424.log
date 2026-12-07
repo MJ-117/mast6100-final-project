@@ -433,35 +433,35 @@ Development rows: 4929   Design-matrix columns: 21
 Predictors: 17 
 
 --- 1. Five-fold cross-validation over three architectures ------------
-  fitting mlp_16 ... 4.7 s
-  fitting mlp_32_16 ... 5.4 s
-  fitting mlp_64_32 ... 15.5 s
+  fitting mlp_16 ... 8.9 s
+  fitting mlp_32_16 ... 10.2 s
+  fitting mlp_64_32 ... 21.5 s
 
 Cross-validated metrics:
      model hidden parameters fit_seconds   auc pr_auc brier log_loss
-    mlp_16     16        353        4.74 0.840  0.651 0.137    0.423
- mlp_32_16  32-16       1249        5.39 0.838  0.645 0.138    0.425
- mlp_64_32  64-32       3521       15.49 0.837  0.642 0.139    0.426
+    mlp_16     16        353        8.95 0.840  0.652 0.137    0.422
+ mlp_32_16  32-16       1249       10.24 0.838  0.644 0.138    0.425
+ mlp_64_32  64-32       3521       21.45 0.837  0.642 0.139    0.426
  accuracy_05 sens_05 spec_05 youden accuracy_j sens_j spec_j
-       0.801   0.523   0.901  0.288      0.754  0.785  0.743
-       0.798   0.520   0.898  0.310      0.767  0.747  0.774
-       0.793   0.513   0.894  0.251      0.741  0.800  0.719
+       0.801   0.528   0.900  0.296      0.759  0.776  0.753
+       0.798   0.521   0.898  0.310      0.768  0.752  0.774
+       0.795   0.517   0.895  0.238      0.735  0.813  0.708
 
-Chosen architecture: mlp_16 with hidden layers 16 (CV AUC 0.8396)
+Chosen architecture: mlp_16 with hidden layers 16 (CV AUC 0.8400)
 
 --- 2. Final fit on the development set -------------------------------
-Stopped at epoch 99 of 200 ; best epoch 91 with validation loss 0.4037 
-Training loss at best epoch: 0.3975 
+Stopped at epoch 73 of 200 ; best epoch 65 with validation loss 0.4075 
+Training loss at best epoch: 0.3983 
   figure saved: figures/fig08_learning_curve.png 
 
 In-sample metrics on the development rows (optimistic by construction):
               auc            pr_auc             brier          log_loss 
-           0.8618            0.6903            0.1284            0.3959 
+           0.8599            0.6878            0.1291            0.3981 
          accuracy       sensitivity       specificity balanced_accuracy 
-           0.8142            0.5520            0.9089            0.7304 
-Cross-validated AUC for the same architecture: 0.8396 
+           0.8115            0.5359            0.9111            0.7235 
+Cross-validated AUC for the same architecture: 0.8400 
 
 Stage 5 complete. Test rows still untouched: 2114 
 
-Run finished: 2026-12-07 23:19:39 
-Elapsed: 4.48 minutes
+Run finished: 2026-12-07 23:38:02 
+Elapsed: 3.63 minutes
