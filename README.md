@@ -113,9 +113,21 @@ Every difference from the logistic model is significant in a paired DeLong test
 (p < 0.01). The logistic model is also the best calibrated (slope 0.984); the raw
 random forest has slope 0.729 and needs Platt scaling, which brings it to 1.028.
 At a cost rule of 50 per offer against 500 per lost customer, the calibrated
-forest gives the lowest expected cost per 1,000 customers (25,449 against 26,774
-for the logistic model, 36,731 for a campaign to everyone and 132,687 for no
-campaign). Every number above is printed by the code and stored in `output/`.
+forest gives the lowest expected cost per 1,000 customers in this sample (25,449
+against 26,774 for the logistic model, 36,731 for a campaign to everyone and
+132,687 for no campaign). Every number above is printed by the code and stored
+in `output/`.
+
+Caveats to carry into the report:
+
+- Model choices and thresholds were made on cross-validation. The test set was
+  predicted once, after those choices were fixed, so its numbers are the honest
+  ones but a small amount of selection remains across the seven comparisons.
+- The five DeLong tests are not adjusted for multiple comparisons.
+- Subgroup AUCs for one-year and two-year contracts rest on 52 and 16 churners
+  in the test set, so they are indicative rather than precise.
+- The campaign cost is a decision-cost comparison under the assumption that an
+  offer prevents churn, not a causal estimate of retention.
 
 ## Source and acknowledgements
 

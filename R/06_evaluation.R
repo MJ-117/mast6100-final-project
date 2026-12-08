@@ -27,7 +27,9 @@
 # COST SCENARIO
 #   A retention offer is assumed to cost 50 and a lost customer to cost 500 in
 #   lost margin. The cost-minimising threshold is then 50 / (50 + 500) = 0.091.
-#   Both numbers are assumptions, stated so the reader can replace them.
+#   Both numbers are assumptions, stated so the reader can replace them. The
+#   calculation assumes the offer prevents churn; it is a decision-cost
+#   comparison under that assumption, not a causal estimate of the campaign.
 ################################################################################
 
 source("R/00_setup.R")
