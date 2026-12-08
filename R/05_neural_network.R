@@ -14,8 +14,8 @@
 #      training and validation loss by epoch, and reports the metrics.
 #
 # WHY THESE ARCHITECTURES
-#   The sample has 4,929 development rows and about 40 design-matrix columns
-#   after one-hot encoding. A network much larger than that will memorise. The
+#   The sample has 4,929 development rows and 21 design-matrix columns after
+#   one-hot encoding. A network much larger than that will memorise. The
 #   three sizes span a small, a moderate and a generous model, and the choice is
 #   made on held-out folds rather than on the training loss.
 ################################################################################
@@ -75,8 +75,8 @@ rows <- lapply(names(cv5), function(nm) {
   mj <- compute_metrics(d$truth, d$prob, j)
   p <- ncol(model.matrix(reformulate(predictors), data = dev)) - 1
   h <- architectures[[nm]]
-  n_par <- p * h[1] + h[1] + 1
-  if (length(h) > 1) n_par <- n_par + h[1] * h[2] + h[2] + h[2]
+  n_par <- p * h[1] + h[1] + h[1] + 1
+  if (length(h) > 1) n_par <- p * h[1] + h[1] + h[1] * h[2] + h[2] + h[2] + 1
   data.frame(model = nm, hidden = paste(h, collapse = "-"), parameters = n_par,
              fit_seconds = fit_time[nm],
              auc = m05["auc"], pr_auc = m05["pr_auc"],
@@ -121,7 +121,7 @@ p8 <- final$history %>%
                       name = NULL) +
   labs(title = sprintf("Validation loss bottoms out at epoch %d", final$best_epoch),
        subtitle = "Cross-entropy loss on the training rows and on the held-out validation rows",
-       x = "Epoch", y = "Loss",
+       x = "Epoch", y = "Loss (cross-entropy + L2)",
        caption = paste0("Network with hidden layers ", paste(best_hidden, collapse = " and "),
                         "; mini-batch SGD with momentum; L2 penalty 1e-4.")) +
   theme(legend.position = "top")
@@ -131,12 +131,12 @@ save_fig(p8, "fig08_learning_curve.png", width = 7, height = 3.8)
 # the gap between this and the cross-validated AUC is the optimism.
 p_dev <- predict_mlp_model(final, dev)
 m_dev <- compute_metrics(dev$churn, p_dev, 0.5)
-cat("\nIn-sample metrics on the development rows (optimistic by construction):\n")
+cat("\nMetrics on the development rows (optimistic; 15% of them also chose the epoch):\n")
 print(round(m_dev, 4))
 cat("Cross-validated AUC for the same architecture:",
     sprintf("%.4f", cv5_summary$auc[cv5_summary$model == best_arch]), "\n")
 
-write_csv(cv5_summary, file.path(path_output, "cv_metrics_stage5.csv"))
+write_csv(cv5_summary %>% select(-fit_seconds), file.path(path_output, "cv_metrics_stage5.csv"))
 saveRDS(cv5_all, file.path(path_output, "cv_predictions_stage5.rds"))
 saveRDS(final, file.path(path_output, "mlp_model.rds"))
 

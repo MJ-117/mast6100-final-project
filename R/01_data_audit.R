@@ -63,30 +63,50 @@ cat("The brief allows up to 30% of observations with missing data; the file is\n
 cat("far inside that limit, and the 11 affected rows are examined in 2.5.\n\n")
 
 cat("--- 2.3 Duplicate rows and identifiers --------------------------------\n")
-cat("Fully duplicated rows:      ", sum(duplicated(raw)), "\n")
+cat("Fully duplicated rows including the identifier:", sum(duplicated(raw)), "\n")
+# customerID is unique by construction, so a duplicate check on the whole frame
+# can never fire. The check that matters compares the content columns only.
+content_cols <- setdiff(names(raw), "customerID")
+content_key <- do.call(paste, c(lapply(raw[, content_cols], as.character), sep = "|"))
+dup_any <- duplicated(content_key) | duplicated(content_key, fromLast = TRUE)
+cat("Rows repeating an earlier row on all", length(content_cols), "content columns:",
+    sum(duplicated(content_key)), "\n")
+cat("Rows belonging to a duplicated profile:", sum(dup_any), "\n")
+cat("Distinct duplicated profiles:", length(unique(content_key[dup_any])), "\n")
+if (any(dup_any)) {
+  cat("Churn rate in duplicated profiles:", sprintf("%.2f%%", 100 * mean(raw$Churn[dup_any] == "Yes")),
+      " in the rest:", sprintf("%.2f%%", 100 * mean(raw$Churn[!dup_any] == "Yes")), "\n")
+  cat("Decision: kept. These are different customer IDs that happen to share every\n")
+  cat("recorded attribute; the sample is a cross-section, not a register, and 22\n")
+  cat("redundant copies in 7,043 rows cannot move the results. The split overlap is\n")
+  cat("reported in the limitations section of the report.\n")
+}
 cat("Duplicated customer IDs:    ", sum(duplicated(raw$customerID)), "\n")
 cat("Unique customer IDs:        ", length(unique(raw$customerID)), "\n")
 cat("Blank customer IDs:         ", sum(is.na(raw$customerID) | raw$customerID == ""), "\n\n")
 
-cat("--- 2.4 Constant columns ----------------------------------------------\n")
+cat("--- 2.4 Binary columns ------------------------------------------------\n")
+# No column is constant; this view lists the two-level variables so their
+# balance can be read at a glance.
 n_unique <- vapply(raw, function(x) length(unique(x)), integer(1))
 print_table(data.frame(variable = names(n_unique), unique_values = as.integer(n_unique)) %>%
               filter(unique_values <= 2))
 
 cat("\n--- 2.5 Numeric ranges and the TotalCharges blanks ---------------------\n")
 num_summary <- function(x) {
-  c(min = min(x, na.rm = TRUE), q1 = quantile(x, .25, na.rm = TRUE),
+  c(min = min(x, na.rm = TRUE), q1 = unname(quantile(x, .25, na.rm = TRUE)),
     median = median(x, na.rm = TRUE), mean = mean(x, na.rm = TRUE),
-    q3 = quantile(x, .75, na.rm = TRUE), max = max(x, na.rm = TRUE))
+    q3 = unname(quantile(x, .75, na.rm = TRUE)), max = max(x, na.rm = TRUE))
 }
 print_table(round(rbind(tenure          = num_summary(raw$tenure),
                         MonthlyCharges  = num_summary(raw$MonthlyCharges),
-                        TotalCharges    = num_summary(as.numeric(raw$TotalCharges))), 2))
+                        TotalCharges    = num_summary(raw$TotalCharges)), 2))
 
-# TotalCharges is read as text because 11 entries are blank. Those blanks are
-# not random missing data: they belong to customers whose tenure is zero, so no
-# bill has been issued yet. The check below confirms that explanation.
-total_num <- suppressWarnings(as.numeric(raw$TotalCharges))
+# TotalCharges is parsed as numeric because readr turns the 11 blank entries
+# into NA before guessing the column type. Those blanks are not random missing
+# data: they belong to customers whose tenure is zero, so no bill has been issued
+# yet. The check below confirms that explanation.
+total_num <- raw$TotalCharges
 blank_total <- is.na(total_num)
 cat("\nTotalCharges blank:", sum(blank_total), "\n")
 cat("Tenure of the blank rows:",
@@ -110,6 +130,7 @@ cat("Correlation between TotalCharges and tenure: ",
     round(cor(total_num, raw$tenure, use = "complete.obs"), 3), "\n\n")
 
 cat("--- 2.7 Categorical level counts --------------------------------------\n")
+cat("(sorted by frequency; the modelling factor order is set in section 3)\n")
 cat_vars <- c("gender", "SeniorCitizen", "Partner", "Dependents", "PhoneService",
               "MultipleLines", "InternetService", "OnlineSecurity", "OnlineBackup",
               "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies",
@@ -151,7 +172,7 @@ cat("--- 3. Cleaning decisions --------------------------------------------\n")
 clean <- raw %>%
   select(-customerID) %>%
   mutate(
-    total_charges = as.numeric(TotalCharges),
+    total_charges = TotalCharges,
     total_charges = ifelse(is.na(total_charges) & tenure == 0, 0, total_charges)
   ) %>%
   select(-TotalCharges) %>%
@@ -228,7 +249,7 @@ cat("Churn:", paste(names(table(clean$churn)), table(clean$churn), sep = "=", co
 
 # A final guard: the cleaned table must have no missing values and must contain
 # exactly the expected number of rows, because later stages assume both.
-stopifnot(nrow(clean) == 7043, sum(is.na(clean)) == 0)
+stopifnot(nrow(clean) == nrow(raw), sum(is.na(clean)) == 0)
 
 saveRDS(clean, path_data_clean)
 cat("\nCleaned table written to:", path_data_clean, "\n")

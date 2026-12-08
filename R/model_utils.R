@@ -25,7 +25,7 @@ add_features <- function(d) {
 stratified_split <- function(y, prop = 0.7, seed = 2026) {
   set.seed(seed)
   idx <- unlist(lapply(split(seq_along(y), y), function(i) {
-    sample(i, size = floor(prop * length(i)))
+    i[sample.int(length(i), size = floor(prop * length(i)))]
   }), use.names = FALSE)
   sort(idx)
 }
@@ -40,7 +40,7 @@ make_stratified_folds <- function(y, k = 5, seed = 2026) {
     i <- sample(i)
     fold_id[i] <- rep(seq_len(k), length.out = length(i))
   }
-  split(seq_along(y), fold_id)
+  split(seq_along(y), factor(fold_id, levels = seq_len(k)))
 }
 
 # ---- model wrappers ----------------------------------------------------------
@@ -118,7 +118,9 @@ youden_threshold <- function(truth, prob) {
 
 # Threshold that reaches a target sensitivity on the training predictions. A
 # retention team that wants to catch 80% of leavers can be given the cut-off
-# that does that, rather than the arbitrary 0.5.
+# that does that. Because the rule used elsewhere is prob >= threshold and
+# scores can tie, the realised sensitivity can exceed the target by a fraction
+# of one customer.
 sensitivity_threshold <- function(truth, prob, target = 0.80) {
   sort(prob[truth == "Yes"], decreasing = TRUE)[ceiling(target * sum(truth == "Yes"))]
 }

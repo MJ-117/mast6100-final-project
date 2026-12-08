@@ -67,10 +67,10 @@ tree_tune <- lapply(tree_grid, function(cp) {
              auc = as.numeric(pROC::auc(pROC::roc(cv$truth, cv$prob,
                                                   levels = c("No", "Yes"), direction = "<", quiet = TRUE))),
              brier = mean((cv$prob - as.integer(cv$truth == "Yes"))^2),
-             splits = sum(fit(dev)$frame$var == "<leaf>"))
+             leaves = sum(fit(dev)$frame$var == "<leaf>"))
 })
 tree_tune <- do.call(rbind, tree_tune)
-print_table(format_metrics(tree_tune), digits = 4)
+print_table(format_metrics(tree_tune, digits = 5), digits = 5)
 
 best_cp <- tree_tune$cp[which.max(tree_tune$auc)]
 cat("Chosen cp:", best_cp, "  (cross-validated AUC", sprintf("%.4f", max(tree_tune$auc)), ")\n")

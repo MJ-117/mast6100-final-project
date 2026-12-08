@@ -25,11 +25,11 @@
 #   6. Profiles the false negatives of the logistic model: who is missed.
 #
 # COST SCENARIO
-#   A retention offer is assumed to cost 50 and a lost customer to cost 500 in
-#   lost margin. The cost-minimising threshold is then 50 / (50 + 500) = 0.091.
-#   Both numbers are assumptions, stated so the reader can replace them. The
-#   calculation assumes the offer prevents churn; it is a decision-cost
-#   comparison under that assumption, not a causal estimate of the campaign.
+#   Every customer contacted receives a retention offer costing 50, whether or
+#   not they would have left. A customer who leaves costs 500 in lost margin.
+#   Contacting is worthwhile when 50 < 500 * p, so the cost-minimising threshold
+#   is 50 / 500 = 0.10. The calculation assumes the offer prevents churn; it is
+#   a decision-cost comparison under that assumption, not a causal estimate.
 ################################################################################
 
 source("R/00_setup.R")
@@ -79,7 +79,15 @@ test_pred <- data.frame(
   mlp_32_16 = predict_mlp_model(mlp32, test)
 )
 
-cat("Test predictions made for", nrow(test_pred), "customers and six models.\n\n")
+model_map <- c(glm = "glm_log", lda = "lda_log", tree = "tree_tuned",
+               rf = "rf_tuned", rf_cal = "rf_calibrated",
+               mlp_16 = "mlp_16", mlp_32_16 = "mlp_32_16")
+model_labels <- c(glm = "Logistic regression", lda = "LDA", tree = "Tree",
+                  rf = "Random forest", rf_cal = "Random forest (calibrated)",
+                  mlp_16 = "Neural net (16)", mlp_32_16 = "Neural net (32-16)")
+
+cat("Test predictions made for", nrow(test_pred), "customers and",
+    length(model_map), "model columns.\n\n")
 
 ##### 2. THRESHOLDS FROM CROSS-VALIDATED PREDICTIONS ###########################
 #
@@ -107,7 +115,7 @@ thresholds <- lapply(unique(cv_all$model), function(m) {
   data.frame(model = m,
              youden = youden_threshold(d$truth, d$prob),
              sens80 = sensitivity_threshold(d$truth, d$prob, 0.80),
-             cost   = cost_offer / (cost_offer + cost_lost))
+             cost   = cost_offer / cost_lost)
 })
 thresholds <- do.call(rbind, thresholds)
 print_table(format_metrics(thresholds), digits = 3)
@@ -129,7 +137,7 @@ thresholds <- rbind(thresholds, data.frame(
   model = "rf_calibrated",
   youden = youden_threshold(rf_cv$truth, rf_cv$prob_cal),
   sens80 = sensitivity_threshold(rf_cv$truth, rf_cv$prob_cal, 0.80),
-  cost = cost_offer / (cost_offer + cost_lost)
+  cost = cost_offer / cost_lost
 ))
 cat("\nPlatt calibration: intercept", round(coef(platt)[1], 3),
     " slope", round(coef(platt)[2], 3), "\n")
@@ -140,13 +148,6 @@ cat("Random forest mean probability before calibration:",
 ##### 3. TEST METRICS AT THE CROSS-VALIDATED THRESHOLDS ########################
 
 cat("--- 3. Test-set metrics -----------------------------------------------\n")
-
-model_map <- c(glm = "glm_log", lda = "lda_log", tree = "tree_tuned",
-               rf = "rf_tuned", rf_cal = "rf_calibrated",
-               mlp_16 = "mlp_16", mlp_32_16 = "mlp_32_16")
-model_labels <- c(glm = "Logistic regression", lda = "LDA", tree = "Tree",
-                  rf = "Random forest", rf_cal = "Random forest (calibrated)",
-                  mlp_16 = "Neural net (16)", mlp_32_16 = "Neural net (32-16)")
 
 metric_row <- function(col, label, threshold) {
   m <- compute_metrics(test_pred$truth, test_pred[[col]], threshold)
@@ -171,6 +172,16 @@ at_half <- do.call(rbind, lapply(names(model_map), function(col) {
 }))
 cat("\nAt the default 0.5 threshold:\n")
 print_table(format_metrics(at_half), digits = 3)
+write_csv(at_half, file.path(path_output, "test_metrics_half.csv"))
+
+# The operational rule a retention team would use: catch 80% of leavers.
+sens80_metrics <- do.call(rbind, lapply(names(model_map), function(col) {
+  th <- thresholds$sens80[thresholds$model == model_map[col]]
+  metric_row(col, model_labels[col], th)
+}))
+cat("\nAt each model's 80%-sensitivity threshold:\n")
+print_table(format_metrics(sens80_metrics), digits = 3)
+write_csv(sens80_metrics, file.path(path_output, "test_metrics_sens80.csv"))
 
 write_csv(test_metrics, file.path(path_output, "test_metrics.csv"))
 write_csv(thresholds, file.path(path_output, "thresholds.csv"))
@@ -262,7 +273,7 @@ p9 <- ggplot(roc_df, aes(x = fpr, y = tpr, colour = model)) +
        subtitle = sprintf("AUC from %.3f to %.3f; the diagonal is chance",
                           min(test_metrics$auc), max(test_metrics$auc)),
        x = "False positive rate", y = "True positive rate",
-       caption = "Predictions from models fitted on the 4,929 development rows, evaluated once on 2,114 test rows.") +
+       caption = "Fitted on development rows (nets: 4,190, holding out 15%); tested once on 2,114 rows.") +
   theme(legend.position = "right")
 save_fig(p9, "fig09_roc_test.png", width = 7, height = 4.8)
 
@@ -296,14 +307,15 @@ th_df <- do.call(rbind, lapply(grid, function(t) {
 }))
 th_long <- th_df %>%
   pivot_longer(c(sensitivity, specificity, precision), names_to = "metric", values_to = "value")
-marks <- thresholds[thresholds$model == "glm_log", ]
+th_glm <- thresholds$youden[thresholds$model == "glm_log"]
+th_cost <- thresholds$cost[thresholds$model == "glm_log"]
 
 p11 <- ggplot(th_long, aes(x = threshold, y = value, colour = metric)) +
   geom_line(linewidth = 0.6) +
-  geom_vline(xintercept = marks$youden, linetype = "dashed", colour = "grey30", linewidth = 0.4) +
-  geom_vline(xintercept = marks$cost, linetype = "dotted", colour = "grey30", linewidth = 0.4) +
-  annotate("text", x = marks$youden, y = 0.08, label = "Youden", hjust = -0.05, size = 2.7) +
-  annotate("text", x = marks$cost, y = 0.08, label = "cost rule", hjust = -0.05, size = 2.7) +
+  geom_vline(xintercept = th_glm, linetype = "dashed", colour = "grey30", linewidth = 0.4) +
+  geom_vline(xintercept = th_cost, linetype = "dotted", colour = "grey30", linewidth = 0.4) +
+  annotate("text", x = th_glm, y = 0.08, label = "Youden", hjust = -0.05, size = 2.7) +
+  annotate("text", x = th_cost, y = 0.08, label = "cost rule", hjust = -0.05, size = 2.7) +
   scale_colour_manual(values = c(sensitivity = "#d95f0e", specificity = "#2c7fb8",
                                  precision = "#54278f"), name = NULL) +
   labs(title = "Lowering the cut-off buys sensitivity at the cost of precision",
@@ -316,7 +328,6 @@ save_fig(p11, "fig11_threshold.png", width = 7, height = 4.2)
 ##### 6. ERROR ANALYSIS AT THE CHOSEN THRESHOLD ################################
 
 cat("\n--- 6. Error analysis for the logistic model --------------------------\n")
-th_glm <- marks$youden
 pred_glm <- factor(ifelse(test_pred$glm >= th_glm, "Yes", "No"), levels = c("No", "Yes"))
 cm <- table(truth = test_pred$truth, predicted = pred_glm)
 print(cm)
@@ -356,31 +367,35 @@ subgroup <- test_pred %>%
                auc = as.numeric(pROC::auc(r)))
   })
 print_table(subgroup %>% mutate(auc = round(auc, 3)))
+write_csv(subgroup, file.path(path_output, "subgroup_auc.csv"))
 
 ##### 7. EXPECTED COST OF A CAMPAIGN ###########################################
 #
-# Expected cost per 1,000 customers = 50 * false positives + 500 * false
-# negatives, scaled to 1,000. Two baselines are shown: no campaign (everyone
-# who churns is lost) and a campaign to everyone (everyone gets an offer).
+# Expected cost per 1,000 customers = 50 * (true positives + false positives) +
+# 500 * false negatives, scaled to 1,000. Every contacted customer receives an
+# offer, so the true positives are not free. Two baselines are shown: no campaign
+# (every churner is lost) and a campaign to everyone (every customer is offered).
 ################################################################################
 
 cat("\n--- 7. Expected cost per 1,000 customers ------------------------------\n")
 cost_at <- function(prob, threshold) {
   pred <- prob >= threshold
   y <- test_pred$truth == "Yes"
-  fp <- sum(pred & !y); fn <- sum(!pred & y)
-  (fp * cost_offer + fn * cost_lost) / length(y) * 1000
+  tp <- sum(pred & y); fp <- sum(pred & !y); fn <- sum(!pred & y)
+  # Every contacted customer costs an offer, including the true positives.
+  (cost_offer * (tp + fp) + cost_lost * fn) / length(y) * 1000
 }
-cost_rows <- data.frame(
-  strategy = c("No campaign", "Campaign to everyone", model_labels),
-  cost_per_1000 = c(
-    sum(test_pred$truth == "Yes") * cost_lost / nrow(test_pred) * 1000,
-    sum(test_pred$truth == "No") * cost_offer / nrow(test_pred) * 1000,
-    vapply(names(model_map), function(col) {
+cost_rows <- rbind(
+  data.frame(strategy = c("No campaign", "Campaign to everyone"),
+             cost_per_1000 = c(
+               sum(test_pred$truth == "Yes") * cost_lost / nrow(test_pred) * 1000,
+               nrow(test_pred) * cost_offer / nrow(test_pred) * 1000)),
+  data.frame(
+    strategy = unname(model_labels),
+    cost_per_1000 = vapply(names(model_map), function(col) {
       th <- thresholds$cost[thresholds$model == model_map[col]]
       cost_at(test_pred[[col]], th)
-    }, numeric(1))
-  )
+    }, numeric(1)))
 )
 print_table(cost_rows %>% mutate(cost_per_1000 = round(cost_per_1000, 0)), digits = 7)
 write_csv(cost_rows, file.path(path_output, "campaign_cost.csv"))

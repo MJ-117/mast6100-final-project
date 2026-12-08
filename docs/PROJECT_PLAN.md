@@ -23,8 +23,8 @@ time-series validation.
 
 ## 2. Data split
 
-- Stratified 70/30 split, seed 2026: about 4,930 rows for development and 2,113
-  for a single held-out test.
+- Stratified 70/30 split, seed 2026: 4,929 rows for development and 2,114 for a
+  single held-out test.
 - The test set is created once, in `R/03_models.R`, and is not used for tuning.
 - Model selection uses 5-fold stratified cross-validation inside the development
   set only. Mean and standard deviation across folds are reported.
@@ -38,7 +38,7 @@ time-series validation.
 | Logistic regression (GLM) | required baseline, interpretable | all main effects; VIF check; reduced specification compared by CV |
 | Linear discriminant analysis | classical generative alternative | same predictors, prior estimated from the data |
 | Classification tree | transparent nonlinear baseline | cost-complexity pruning, cp tuned by CV |
-| Random forest | bagged ensemble, variance reduction | mtry tuned over 2, 4, 6; 500 trees |
+| Random forest | bagged ensemble, variance reduction | mtry tuned over 2, 4, 6; 500 trees for tuning, 1,000 for the final fit |
 | Neural network (2 hidden layers) | required deep learning model | 32 and 16 ReLU units, dropout-free, L2 penalty, mini-batch SGD with momentum, early stopping on a validation fold |
 
 The neural network is written from scratch in base R (`R/mlp.R`), not through a
@@ -73,8 +73,8 @@ Secondary metrics:
   the default 0.5 and a cost-based threshold chosen on cross-validation
 - Calibration slope and intercept, plus a reliability plot
 
-Comparison: paired DeLong tests for AUC differences on the holdout, and bootstrap
-confidence intervals for the difference in AUC. A difference is reported only
+Comparison: paired DeLong tests for AUC differences on the holdout, with
+DeLong confidence intervals for the difference. A difference is reported only
 with its interval; a point estimate alone is not treated as a finding.
 
 Threshold choice: the report frames one retention campaign as a worked example.

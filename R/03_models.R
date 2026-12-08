@@ -22,13 +22,14 @@
 #   4. Reports the odds ratios of the chosen model.
 #
 # WHY THE SPECIFICATIONS CHANGE
-#   total_charges is close to tenure times monthly_charges, and monthly_charges
-#   is itself almost determined by which services a customer holds. Including
-#   both charges therefore makes the service coefficients unstable: the variance
-#   inflation factor reaches the hundreds. Each simplification is tested on
-#   held-out folds rather than asserted, and the CV table shows what is lost.
-#   The exploratory analysis also showed a strongly non-linear tenure effect,
-#   which the log term is intended to capture.
+#   monthly_charges is almost a deterministic function of tenure and the service
+#   portfolio, so it carries a generalised VIF in the hundreds and makes the
+#   service coefficients unstable. total_charges is a symptom of the same
+#   structure rather than the cause: removing it alone leaves monthly_charges
+#   with a VIF of about 707. Removing monthly_charges brings the largest
+#   generalised VIF root to about 1.5. Each simplification is tested on held-out
+#   folds rather than asserted. The exploratory analysis also showed a strongly
+#   non-linear tenure effect, which the log term is intended to capture.
 ################################################################################
 
 source("R/00_setup.R")
@@ -95,15 +96,17 @@ models <- list(
 )
 
 cv_results <- list()
-max_vif <- numeric(0)
+max_gvif_root <- numeric(0)
 for (name in names(models)) {
   cat("  fitting", name, "...")
   cv_results[[name]] <- cv_predict(dev, models[[name]]$fit, models[[name]]$predict, folds)
   cv_results[[name]]$model <- name
-  # Stability is measured on the same development rows the folds cover.
+  # Stability is measured on the same development rows the folds cover. car
+  # reports GVIF for factors; the third column is GVIF^(1/(2*Df)), on the same
+  # scale as an ordinary VIF.
   if (grepl("^glm", name)) {
     v <- car::vif(models[[name]]$fit(dev))
-    max_vif[name] <- if (is.matrix(v)) max(v[, 3]) else max(sqrt(v))
+    max_gvif_root[name] <- if (is.matrix(v)) max(v[, 3]) else max(sqrt(v))
   }
   cat(" done\n")
 }
@@ -126,7 +129,7 @@ summary_rows <- lapply(names(cv_results), function(name) {
              youden = j,
              accuracy_j = mj["accuracy"],
              sens_j = mj["sensitivity"], spec_j = mj["specificity"],
-             max_vif = if (name %in% names(max_vif)) max_vif[name] else NA_real_,
+             max_gvif_root = if (name %in% names(max_gvif_root)) max_gvif_root[name] else NA_real_,
              row.names = NULL)
 })
 cv_summary <- do.call(rbind, summary_rows)
@@ -155,11 +158,12 @@ cat("Highest cross-validated AUC among the GLM specifications:", best_glm,
     sprintf("(AUC = %.4f)\n", max(glm_rows$auc)))
 cat("AUC range across GLM specifications:",
     sprintf("%.4f to %.4f\n", min(glm_rows$auc), max(glm_rows$auc)))
-cat("Largest VIF by specification:\n")
-print(data.frame(model = glm_rows$model, max_vif = round(glm_rows$max_vif, 1)))
-cat("The chosen specification must combine the best held-out discrimination with\n")
-cat("coefficients that can be interpreted, so a high VIF is treated as a defect\n")
-cat("even when the AUC is good.\n")
+cat("Largest generalised VIF root by specification:\n")
+print(data.frame(model = glm_rows$model, max_gvif_root = round(glm_rows$max_gvif_root, 1)))
+cat("The model is chosen on cross-validated AUC. The generalised VIF root is then\n")
+cat("checked as a diagnostic: a value near or below 2 means the coefficients are\n")
+cat("not being destabilised by collinearity. Here the AUC winner is also the most\n")
+cat("stable specification, so no trade-off is needed.\n")
 
 chosen_formula <- switch(best_glm,
   glm_full     = f_full,
@@ -175,8 +179,10 @@ chosen_formula <- switch(best_glm,
 # fitted by maximum likelihood: the coefficients maximise the sum of the log
 # likelihood over the development rows. The exponentiated coefficients are odds
 # ratios. Because tenure enters as log(tenure + 1), its odds ratio is per unit
-# of log tenure; the odds ratio per doubling of tenure is exp(b * log(2)), and
-# that is the quantity reported below because it is easier to read.
+# of log tenure. A doubling of tenure changes log1p(tenure) by
+# log((2t + 1) / (t + 1)), which depends on the starting tenure, so the
+# per-doubling factor is reported at the median tenure rather than as a single
+# constant.
 ################################################################################
 
 cat("\n--- 5. Chosen GLM fitted on the development set ------------------------\n")
@@ -225,8 +231,13 @@ print_table(glm_or %>%
 
 if ("log_tenure" %in% glm_or$term) {
   b <- glm_or$estimate[glm_or$term == "log_tenure"]
-  cat(sprintf("\nTenure: odds ratio per doubling of tenure = %.3f\n", exp(b * log(2))))
-  cat("Interpretation: doubling tenure multiplies the odds of churn by that factor.\n")
+  t_med <- median(dev$tenure)
+  or_double <- exp(b * log((2 * t_med + 1) / (t_med + 1)))
+  cat(sprintf("\nTenure: odds ratio per one unit of log(tenure + 1) = %.3f\n", exp(b)))
+  cat(sprintf("At the median tenure (%d months), doubling tenure multiplies the odds of churn by %.3f.\n",
+              t_med, or_double))
+  cat("The per-doubling factor tends to exp(b * log(2)) only at long tenures, because\n")
+  cat("the regressor is log(tenure + 1) rather than log(tenure).\n")
 }
 
 write_csv(glm_or, file.path(path_output, "glm_coefficients.csv"))

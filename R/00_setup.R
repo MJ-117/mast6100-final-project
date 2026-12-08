@@ -107,5 +107,7 @@ if (!exists("project_ready")) {
   project_ready <- TRUE
   cat("Setup complete. Seed:", seed_value, "\n")
   cat("R version:", R.version.string, "\n")
+  cat("Package versions:\n")
+  for (p in needed) cat(sprintf("  %-12s %s\n", p, as.character(packageVersion(p))))
   cat("Working directory: project root\n\n")
 }

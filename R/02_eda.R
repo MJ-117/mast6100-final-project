@@ -107,7 +107,7 @@ p2 <- ggplot(by_tenure, aes(x = tenure_bin, y = rate, group = 1)) +
   scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, NA),
                      expand = expansion(mult = c(0, 0.08))) +
   labs(title = "Churn rate falls sharply over the first two years",
-       subtitle = "Six-month tenure bands; shaded area is the 95% Wilson interval",
+       subtitle = "Six-month tenure bands (the final band spans 66-72 months); shaded area is the 95% Wilson interval",
        x = "Tenure (months)", y = "Churn rate",
        caption = "Source: IBM Telco Customer Churn (n = 7,043).") +
   theme(panel.grid.major.x = element_blank())
@@ -163,6 +163,27 @@ association <- data.frame(
 ) %>% arrange(desc(cramers_v))
 association$cramers_v <- round(association$cramers_v, 3)
 print_table(association)
+
+# The seven service variables had a structural "No internet service" level,
+# collapsed to "No" in stage 1. That merges customers to whom the service does
+# not apply (a low-churn group) with customers who declined it (a high-churn
+# group), which attenuates the association with churn. The comparison below
+# shows the size of that attenuation; the modelling decision is kept because the
+# collapsed level is the one a scoring model would actually see.
+internet_only <- clean[clean$internet_service != "No", ]
+service_vars <- c("multiple_lines", "online_security", "online_backup",
+                  "device_protection", "tech_support", "streaming_tv",
+                  "streaming_movies")
+attenuation <- data.frame(
+  variable = service_vars,
+  v_all = vapply(service_vars, function(v) cramers_v(clean[[v]], clean$churn), numeric(1)),
+  v_internet = vapply(service_vars, function(v) cramers_v(internet_only[[v]], internet_only$churn), numeric(1))
+)
+attenuation$change <- attenuation$v_internet - attenuation$v_all
+cat("\nEffect of the structural-level collapse on Cramer's V:\n")
+print_table(attenuation %>% mutate(across(where(is.numeric), ~ round(.x, 3))), digits = 3)
+cat("The association is stronger among internet users for every service variable,\n")
+cat("so the collapsed table understates their value. The report states this.\n")
 
 # Point-biserial correlation is the ordinary Pearson correlation between a 0/1
 # target and a numeric predictor, so it is comparable in sign and magnitude.
