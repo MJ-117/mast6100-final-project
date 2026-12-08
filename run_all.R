@@ -23,6 +23,7 @@ tryCatch({
   source("R/03_models.R")
   source("R/04_trees.R")
   source("R/05_neural_network.R")
+  source("R/06_evaluation.R")
 }, finally = {
   cat("\nRun finished:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "\n")
   cat("Elapsed:", round(as.numeric(difftime(Sys.time(), run_started_at, units = "mins")), 2), "minutes\n")

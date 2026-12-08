@@ -434,14 +434,14 @@ Predictors: 17
 
 --- 1. Five-fold cross-validation over three architectures ------------
   fitting mlp_16 ... 8.9 s
-  fitting mlp_32_16 ... 10.2 s
-  fitting mlp_64_32 ... 21.5 s
+  fitting mlp_32_16 ... 9.3 s
+  fitting mlp_64_32 ... 19.1 s
 
 Cross-validated metrics:
      model hidden parameters fit_seconds   auc pr_auc brier log_loss
     mlp_16     16        353        8.95 0.840  0.652 0.137    0.422
- mlp_32_16  32-16       1249       10.24 0.838  0.644 0.138    0.425
- mlp_64_32  64-32       3521       21.45 0.837  0.642 0.139    0.426
+ mlp_32_16  32-16       1249        9.28 0.838  0.644 0.138    0.425
+ mlp_64_32  64-32       3521       19.05 0.837  0.642 0.139    0.426
  accuracy_05 sens_05 spec_05 youden accuracy_j sens_j spec_j
        0.801   0.528   0.900  0.296      0.759  0.776  0.753
        0.798   0.521   0.898  0.310      0.768  0.752  0.774
@@ -462,6 +462,125 @@ In-sample metrics on the development rows (optimistic by construction):
 Cross-validated AUC for the same architecture: 0.8400 
 
 Stage 5 complete. Test rows still untouched: 2114 
+======================================================================
+STAGE 6: TEST-SET COMPARISON, CALIBRATION AND ERRORS
+======================================================================
 
-Run finished: 2026-12-07 23:38:02 
-Elapsed: 3.63 minutes
+Development rows: 4929   Test rows: 2114 
+Test churn rate: 26.54% 
+
+--- 1. Refit on development, predict test once ------------------------
+Test predictions made for 2114 customers and six models.
+
+--- 2. Thresholds chosen on out-of-fold predictions -------------------
+      model youden sens80  cost
+    glm_log  0.278  0.259 0.091
+    lda_log  0.238  0.250 0.091
+ tree_tuned  0.219  0.194 0.091
+   rf_tuned  0.239  0.166 0.091
+     mlp_16  0.296  0.265 0.091
+  mlp_32_16  0.310  0.247 0.091
+
+Platt calibration: intercept 0.05  slope 0.709 
+Random forest mean probability before calibration: 0.220  after: 0.258  observed: 0.265 
+
+--- 3. Test-set metrics -----------------------------------------------
+At each model's cross-validated Youden threshold:
+                      model threshold   auc pr_auc brier log_loss accuracy
+        Logistic regression     0.278 0.852  0.665 0.132    0.410    0.771
+                        LDA     0.238 0.847  0.655 0.134    0.416    0.765
+                       Tree     0.219 0.816  0.541 0.141    0.441    0.752
+              Random forest     0.239 0.843  0.638 0.141    0.444    0.781
+ Random forest (calibrated)     0.316 0.843  0.638 0.137    0.425    0.781
+            Neural net (16)     0.296 0.843  0.647 0.136    0.422    0.782
+         Neural net (32-16)     0.310 0.841  0.634 0.139    0.424    0.772
+ sensitivity specificity balanced_accuracy
+       0.793       0.763             0.778
+       0.820       0.745             0.782
+       0.781       0.742             0.761
+       0.702       0.810             0.756
+       0.702       0.810             0.756
+       0.745       0.795             0.770
+       0.729       0.788             0.759
+
+At the default 0.5 threshold:
+                      model threshold   auc pr_auc brier log_loss accuracy
+        Logistic regression       0.5 0.852  0.665 0.132    0.410    0.809
+                        LDA       0.5 0.847  0.655 0.134    0.416    0.800
+                       Tree       0.5 0.816  0.541 0.141    0.441    0.798
+              Random forest       0.5 0.843  0.638 0.141    0.444    0.796
+ Random forest (calibrated)       0.5 0.843  0.638 0.137    0.425    0.797
+            Neural net (16)       0.5 0.843  0.647 0.136    0.422    0.799
+         Neural net (32-16)       0.5 0.841  0.634 0.139    0.424    0.789
+ sensitivity specificity balanced_accuracy
+       0.513       0.916             0.715
+       0.512       0.905             0.708
+       0.463       0.919             0.691
+       0.426       0.929             0.678
+       0.446       0.923             0.685
+       0.496       0.909             0.702
+       0.490       0.897             0.694
+
+--- 4. Paired DeLong tests against the logistic model ------------------
+     model auc_glm auc_other difference ci_low ci_high p_value
+       lda  0.8524    0.8472     0.0052 0.0015  0.0089  0.0053
+      tree  0.8524    0.8162     0.0362 0.0246  0.0478  0.0000
+        rf  0.8524    0.8429     0.0095 0.0031  0.0159  0.0035
+    mlp_16  0.8524    0.8434     0.0090 0.0040  0.0141  0.0005
+ mlp_32_16  0.8524    0.8407     0.0117 0.0052  0.0183  0.0005
+
+--- 5. Calibration ----------------------------------------------------
+     model slope intercept mean_predicted observed
+       glm 0.984     0.047          0.258    0.265
+       lda 0.914    -0.042          0.263    0.265
+      tree 0.921    -0.038          0.262    0.265
+        rf 0.729     0.125          0.220    0.265
+    rf_cal 1.028     0.073          0.258    0.265
+    mlp_16 0.887    -0.015          0.257    0.265
+ mlp_32_16 0.877    -0.048          0.261    0.265
+  figure saved: figures/fig09_roc_test.png 
+  figure saved: figures/fig10_calibration.png 
+  figure saved: figures/fig11_threshold.png 
+
+--- 6. Error analysis for the logistic model --------------------------
+     predicted
+truth   No  Yes
+  No  1185  368
+  Yes  116  445
+False negatives: 116 of 561 
+False positives: 368 of 1553 
+
+Who is in each cell:
+           cell    n median_tenure month_to_month fibre electronic_check
+ False negative  116            40             48    43               25
+ False positive  368            14             94    70               56
+  True negative 1185            47             26    25               16
+  True positive  445             7             98    77               66
+ median_monthly
+             73
+             80
+             59
+             81
+
+AUC by contract type (logistic model):
+       contract    n churn   auc
+ Month-to-month 1141   493 0.769
+       One year  456    52 0.710
+       Two year  517    16 0.689
+
+--- 7. Expected cost per 1,000 customers ------------------------------
+                   strategy cost_per_1000
+                No campaign        132687
+       Campaign to everyone         36731
+        Logistic regression         26774
+                        LDA         26372
+                       Tree         31410
+              Random forest         29328
+ Random forest (calibrated)         25449
+            Neural net (16)         26135
+         Neural net (32-16)         25686
+
+Stage 6 complete. The test set has now been used once, for this comparison.
+
+Run finished: 2026-12-08 19:47:18 
+Elapsed: 4.01 minutes

@@ -1,0 +1,5 @@
+cell,n,median_tenure,month_to_month,fibre,electronic_check,median_monthly
+False negative,116,39.5,48.3,43.1,25,73.45
+False positive,368,14,94,70.4,55.7,79.925
+True negative,1185,47,25.5,24.9,15.6,58.95
+True positive,445,7,98.2,76.9,65.8,80.85

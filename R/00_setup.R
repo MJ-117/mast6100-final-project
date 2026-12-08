@@ -31,7 +31,8 @@ if (!exists("project_ready")) {
   # nnet is not used: the neural network is written from scratch in mlp.R so
   # that every step of the training algorithm can be inspected.
   needed <- c("dplyr", "tidyr", "readr", "ggplot2", "scales",
-              "MASS", "randomForest", "rpart", "rpart.plot", "pROC")
+              "MASS", "randomForest", "rpart", "rpart.plot", "pROC",
+              "car", "MLmetrics")
 
   missing_pkgs <- needed[!vapply(needed, requireNamespace, logical(1), quietly = TRUE)]
   if (length(missing_pkgs) > 0) {
