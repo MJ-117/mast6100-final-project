@@ -182,8 +182,9 @@ attenuation <- data.frame(
 attenuation$change <- attenuation$v_internet - attenuation$v_all
 cat("\nEffect of the structural-level collapse on Cramer's V:\n")
 print_table(attenuation %>% mutate(across(where(is.numeric), ~ round(.x, 3))), digits = 3)
-cat("The association is stronger among internet users for every service variable,\n")
-cat("so the collapsed table understates their value. The report states this.\n")
+cat("Security, support, backup and device protection are stronger among internet\n")
+cat("users; streaming and multiple lines are not, because their variation is mostly\n")
+cat("between internet and non-internet customers rather than within the group.\n")
 
 # Point-biserial correlation is the ordinary Pearson correlation between a 0/1
 # target and a numeric predictor, so it is comparable in sign and magnitude.

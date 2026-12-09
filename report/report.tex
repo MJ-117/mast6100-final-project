@@ -1,0 +1,597 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\setstretch{1.08}
+\setlength{\parskip}{2pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\vspace{-1.2cm}\textbf{Predicting Customer Churn}\\[2pt]
+\large A comparison of logistic regression, discriminant analysis, trees, a random forest and a neural network}
+\author{MJ-117\\MAST6100 Machine Learning and Deep Learning}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\begin{abstract}
+\noindent
+This project asks how well a customer's account and service attributes predict
+churn, and whether flexible classifiers improve on a carefully specified
+logistic regression at the operating point a retention team would use. The
+analysis uses 7,043 customers from the public IBM Telco churn sample, with 19
+predictors and a 26.54\% churn rate. Five model families are compared under one
+protocol: a stratified 70/30 split, five-fold cross-validation on the
+development rows, and a single evaluation on 2,114 held-out customers. The
+logistic model is the most discriminating (test AUC 0.852) and the best
+calibrated (slope 0.984). The random forest and the neural network reach 0.843,
+and every difference from the logistic model is significant in a paired DeLong
+test. Flexibility does not pay on this data: the signal is largely additive, and
+the forest's raw probabilities are badly calibrated until Platt scaling is
+applied. At a cost rule of 50 per offer against 500 per lost customer, the
+calibrated forest gives the lowest expected cost in this sample, but the
+difference from the logistic model is small. The report argues for the logistic
+model as the default and for explicit threshold selection over default rules.
+\end{abstract}
+
+\section{Introduction}
+
+Customer churn is the loss of a customer to a competitor. For a subscription
+business, acquiring a replacement customer usually costs more than retaining an
+existing one, so a model that ranks customers by their risk of leaving has direct
+commercial value. The practical question is not only whether churn can be
+predicted, but whether the prediction is good enough to change a decision: whom
+to contact, at what risk threshold, and with what expected cost.
+
+This project addresses one research question and three supporting questions.
+
+\begin{quote}
+How well can a customer's account and service attributes predict churn, and does
+a neural network improve on classical classifiers at the decision threshold a
+retention team would actually use?
+\end{quote}
+
+\begin{enumerate}
+\item Which variables carry most of the signal, and is the effect close to additive?
+\item How much does each model gain over the naive rule that nobody churns?
+\item At a fixed operating point, which model gives the best trade-off between
+missed churners and wasted offers, and are its probabilities calibrated?
+\end{enumerate}
+
+The contribution is a transparent comparison rather than a single fit. The data
+are audited before use, every model is selected on the same folds, the test set
+is touched once, and the comparison includes discrimination, calibration,
+threshold behaviour and a cost calculation. The main finding is negative in a
+useful way: the simplest model wins, and the reasons are visible in the data and
+in the calibration results.
+
+\section{Data}
+
+\subsection{Source and variables}
+
+The data are the IBM Telco Customer Churn sample, published by IBM with its
+sample notebooks and mirrored in the public repository
+\texttt{IBM/telco-customer-churn-on-icp4d}. The file contains 7,043 customers and
+21 columns: one identifier, 19 predictors and the binary target \texttt{Churn}
+(1,869 Yes, 5,174 No, 26.54\%). Table~\ref{tab:variables} groups the predictors.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Variables used in the analysis. All categorical variables enter the
+models as factors with the first listed level as reference.}
+\label{tab:variables}
+\begin{tabular}{@{}p{2.6cm}p{9.4cm}p{3.6cm}@{}}
+\toprule
+Group & Variables & Values \\
+\midrule
+Demographics & gender, senior citizen, partner, dependents & binary \\
+Account & tenure, contract, paperless billing, payment method & 0 to 72 months; 3, 2 and 4 levels \\
+Services & phone service, multiple lines, internet service, online security, online backup, device protection, tech support, streaming TV, streaming movies & binary after cleaning, except internet service (3 levels) \\
+Charges & monthly charges, total charges & 18.25 to 118.75; 0 to 8,684.80 (USD) \\
+Target & churn & No, Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Audit and cleaning}
+
+The audit is part of the analysis, not preparation. There are no duplicate
+customer identifiers and no blank identifiers. On the 20 content columns, 22
+rows repeat an earlier row, forming 20 duplicated profiles; seven of those
+profiles appear on both sides of the train/test split. They are kept because
+they are different customer identifiers that happen to share every recorded
+attribute, and the overlap is reported as a limitation. Only
+\texttt{TotalCharges} has missing values: 11 blanks, all belonging to customers
+with tenure zero, so they are structural rather than unknown and are set to
+zero. No other variable is missing, so no imputation is used.
+
+Seven service variables had a structural level, ``No internet service'' or ``No
+phone service'', meaning the service does not apply. These levels are collapsed
+into ``No''; the applicable service is already recorded by
+\texttt{internet\_service} and \texttt{phone\_service}. The collapse merges a
+low-churn group with a higher-churn declined group and therefore attenuates
+their measured association. Section~\ref{sec:eda} reports Cramer's V within
+internet users next to the pooled value, and the interpretation uses the
+within-group figures.
+
+After cleaning the table has 7,043 rows and 19 predictors with no missing
+values. The data satisfy the brief's requirements: more than 1,000 observations,
+more than 10 predictors, less than 30\% of rows with missing data, and no
+dataset used in the course. The limitations are that the sample is a single
+cross-section from one North American provider, so the results describe that
+customer base and not the industry, and that no time ordering is available, so
+the analysis is predictive rather than causal.
+
+\subsection{Split}
+
+The rows are split 70/30 with stratification and seed 2026: 4,929 customers for
+development and 2,114 for testing. The churn rate is 26.54\% in both parts. The
+test set is created before any model is fitted and is not used again until the
+final comparison.
+
+\section{Methods}
+
+\subsection{Logistic regression}
+
+For a customer with predictor vector $x_i$, the logistic model is
+\begin{equation}
+\log\frac{p_i}{1-p_i} = \beta_0 + x_i^\top\beta,
+\qquad p_i = \frac{1}{1+e^{-(\beta_0+x_i^\top\beta)}} .
+\end{equation}
+The coefficients are estimated by maximum likelihood, maximising
+\begin{equation}
+\ell(\beta)=\sum_{i=1}^{n}\left[y_i\log p_i+(1-y_i)\log(1-p_i)\right],
+\end{equation}
+which is a concave problem with no closed form, solved by iteratively reweighted
+least squares. Exponentiated coefficients are odds ratios: a one-unit rise in a
+predictor multiplies the odds of churn by $e^{\beta_j}$.
+
+The model assumes independent observations, a linear relationship between the
+predictors and the log odds, no perfect separation, and no severe collinearity.
+The last assumption is checked directly. \texttt{total\_charges} is close to
+tenure times monthly charges, and \texttt{monthly\_charges} is itself almost
+determined by the service portfolio. Including both produces a generalised
+variance inflation factor in the hundreds for monthly charges and unstable
+service coefficients. Specifications are therefore compared on held-out folds:
+the full 19-predictor model, the same without total charges, the same without
+either charge variable, and a version replacing tenure with
+$\log(\text{tenure}+1)$. The log term follows the exploratory finding that churn
+falls steeply at first and then flattens. The chosen specification has 17
+predictors and a largest generalised VIF root of 1.46.
+
+\subsection{Linear discriminant analysis}
+
+LDA models each class as a multivariate normal with a class-specific mean
+$\mu_k$ and a shared covariance $\Sigma$. By Bayes' rule the posterior is
+proportional to $\pi_k f_k(x)$, and because the quadratic terms cancel, the
+decision reduces to the linear discriminant
+\begin{equation}
+\delta_k(x)=x^\top\Sigma^{-1}\mu_k-\tfrac12\mu_k^\top\Sigma^{-1}\mu_k+\log\pi_k .
+\end{equation}
+The parameters are estimated by class means, the pooled covariance and the
+observed class priors, and a customer is assigned to the class with the larger
+$\delta_k$. The assumptions are multivariate normality within each class and
+equal covariance across classes. Both are doubtful here because most predictors
+are binary, so LDA is included as a classical generative benchmark rather than
+as the presumed best model. Its value is that it makes a different structural
+assumption from the logistic model: normal class-conditional densities with a
+shared covariance, rather than a linear logit.
+
+\subsection{Classification tree}
+
+A tree partitions the predictor space recursively. At each node it chooses the
+split that most reduces Gini impurity,
+\begin{equation}
+G=1-\sum_{k}p_k^2,
+\end{equation}
+where $p_k$ is the share of class $k$ in the node. Growth stops when an
+improvement is smaller than the cost-complexity penalty $cp$. The parameter is
+tuned over a grid by cross-validation, and the chosen tree has 24 leaves. A
+24-leaf tree cannot be read on a page, so Figure~\ref{fig:tree} shows a
+four-leaf tree grown at $cp=0.01$ and states the size of the tuned tree in its
+caption.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{../figures/fig06_tree.png}
+\caption{Simplified classification tree at $cp=0.01$, shown for readability. The
+tuned tree used in the comparison has 24 leaves and is fitted at $cp=0.003$.}
+\label{fig:tree}
+\end{figure}
+
+\subsection{Random forest}
+
+A random forest fits $B$ trees. Each tree sees a bootstrap sample of the rows and,
+at every split, only a random subset of \texttt{mtry} predictors. The forest
+prediction is the average of the tree probabilities. If individual trees have
+variance $\sigma^2$ and pairwise correlation $\rho$, the variance of the average
+is
+\begin{equation}
+\operatorname{Var}(\bar T)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2 .
+\end{equation}
+Adding trees removes the second term but not the first, which is why reducing
+the correlation between trees through \texttt{mtry} matters. \texttt{mtry} is
+tuned over 2, 4 and 6; the chosen value is 2. The final forest uses 1,000 trees,
+and the out-of-bag error is 0.205.
+
+\subsection{Neural network}
+
+The network has one or two hidden layers of ReLU units and a sigmoid output:
+\begin{align}
+z^{(1)} &= W^{(1)}x + b^{(1)}, & a^{(1)} &= \max(0,z^{(1)}),\\
+z^{(2)} &= W^{(2)}a^{(1)} + b^{(2)}, & a^{(2)} &= \max(0,z^{(2)}),\\
+p &= \sigma\left(w^\top a^{(2)} + b\right).
+\end{align}
+It is trained by minimising binary cross-entropy with an L2 penalty,
+\begin{equation}
+L=-\frac1n\sum_{i=1}^{n}\left[y_i\log p_i+(1-y_i)\log(1-p_i)\right]
++\frac{\lambda}{2}\sum_{l}\|W^{(l)}\|_F^2 ,
+\end{equation}
+using mini-batch stochastic gradient descent with momentum,
+\begin{equation}
+v_t=\mu v_{t-1}-\eta\nabla L(\theta_{t-1}),\qquad
+\theta_t=\theta_{t-1}+v_t .
+\end{equation}
+The backward pass applies the chain rule from the output to the first layer; the
+ReLU derivative is one for positive pre-activations and zero otherwise. Weights
+are initialised with He scaling, inputs are standardised using training means and
+standard deviations only, and training stops when the validation loss has not
+improved for eight epochs. A stratified 15\% of each training fold is reserved
+for that early-stopping check, so the network sees 85\% of the rows that the
+other models see. Three architectures are compared: 16 units, 32 then 16, and 64
+then 32. The smallest wins, which is itself evidence about capacity.
+
+The network is written in base R rather than called from a library. Every
+gradient was checked against a central finite difference before the results were
+used; the maximum relative error is about $10^{-7}$ for every weight matrix and
+bias vector.
+
+\subsection{Validation and metrics}
+
+Every model is fitted on the same development rows and the same five
+stratified folds. Discrimination is measured by the area under the ROC curve,
+\begin{equation}
+\mathrm{AUC}=P(\hat p_{+}>\hat p_{-}),
+\end{equation}
+the probability that a randomly chosen churner receives a higher risk than a
+randomly chosen non-churner. Because the positive class is 26.54\%, the
+area under the precision-recall curve is also reported. Probabilities are judged
+by the Brier score, $\frac1n\sum(\hat p_i-y_i)^2$, by log loss, and by a
+calibration regression of the outcome on the logit of the prediction; a
+perfectly calibrated model has slope 1 and intercept 0.
+
+Three thresholds are chosen on the out-of-fold predictions, never on the test
+set: the Youden threshold, which maximises sensitivity plus specificity minus
+one; the cut-off that reaches 80\% sensitivity; and a cost rule. If every
+contacted customer costs $c_{\text{offer}}$ and a lost customer costs
+$c_{\text{lost}}$, contacting is worthwhile when
+$c_{\text{offer}} < c_{\text{lost}}\,p$, so the threshold is
+\begin{equation}
+p^{*}=\frac{c_{\text{offer}}}{c_{\text{lost}}} .
+\end{equation}
+With 50 per offer and 500 per lost customer, $p^{*}=0.10$. Models are compared on
+the test set with paired DeLong tests, which account for the correlation between
+two ROC curves computed on the same rows.
+
+\section{Results}
+
+\subsection{Exploratory analysis}
+\label{sec:eda}
+
+Contract type is the strongest single categorical predictor (Cramer's V 0.41),
+followed by internet service (0.32) and payment method (0.30). Churn is 42.7\%
+among month-to-month customers, 11.3\% among one-year customers and 2.8\% among
+two-year customers. Tenure shows the expected non-linear decline: 54.3\% churn in
+months 0 to 5 and 6.1\% after 66 months (Figure~\ref{fig:eda}). Fibre customers
+who pay by electronic check churn at 53.2\%, the highest of the twelve
+service-payment cells, while customers with no internet service churn at 2.7\%
+to 12.3\% depending on payment method. The association table is dominated by
+contract and service mix; gender is essentially unrelated to churn (V 0.009).
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{../figures/fig01_churn_by_contract.png}
+\caption{Churn by contract.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{../figures/fig02_churn_by_tenure.png}
+\caption{Churn by tenure band.}
+\end{subfigure}
+\caption{The two strongest patterns in the data. Bars and points show observed
+rates; whiskers and bands are Wilson 95\% intervals.}
+\label{fig:eda}
+\end{figure}
+
+The service variables need a caveat. Their pooled Cramer's V can understate the
+association because ``service not applicable'' was collapsed into ``No''. Among
+internet users only, the values rise from 0.171 to 0.281 for online security,
+from 0.165 to 0.274 for tech support, and from 0.082 to 0.196 for online backup.
+The ordering in the pooled table is therefore partly an artefact of the collapse;
+the modelling result is unaffected because the collapsed level is what a scoring
+model actually sees.
+
+\subsection{Cross-validation}
+
+Table~\ref{tab:cv} reports the out-of-fold results. The logistic specification
+with log tenure is the best model (AUC 0.847, PR-AUC 0.670, Brier 0.134). LDA is
+close at 0.843. The random forest reaches 0.829 and the tuned tree 0.809. The
+16-unit network reaches 0.840 and the two-layer network 0.838, so extra capacity
+does not help. The full 19-predictor logistic model, which includes both charge
+variables, reaches 0.843 with a largest generalised VIF root of 26.6; removing
+monthly charges costs almost none and removes the instability.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Five-fold cross-validated results on the 4,929 development rows.}
+\label{tab:cv}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & AUC & PR-AUC & Brier & Log loss \\
+\midrule
+Logistic, log tenure & \textbf{0.847} & \textbf{0.670} & \textbf{0.134} & \textbf{0.413} \\
+LDA & 0.843 & 0.665 & 0.135 & 0.419 \\
+Random forest & 0.829 & 0.635 & 0.142 & 0.449 \\
+Neural net, 16 units & 0.840 & 0.651 & 0.137 & 0.423 \\
+Neural net, 32 and 16 & 0.838 & 0.645 & 0.138 & 0.425 \\
+Classification tree & 0.809 & 0.610 & 0.144 & 0.447 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Test set}
+
+The test set was predicted once, after every choice was fixed. The ranking is
+unchanged (Table~\ref{tab:test}). The logistic model leads at AUC 0.852, followed
+by LDA at 0.847, the 16-unit network at 0.843, the forest at 0.843, the two-layer
+network at 0.841 and the tree at 0.816. Every difference from the logistic model
+is significant in a paired DeLong test (Table~\ref{tab:delong}), including the
+small LDA difference of 0.005 (95\% CI 0.002 to 0.009, $p=0.005$). The forest
+and the 16-unit network are 0.009 behind, with intervals that exclude zero.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Test-set performance at each model's cross-validated Youden threshold.
+Calibration slope is from a regression of the outcome on the logit of the
+prediction; 1 is perfect.}
+\label{tab:test}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & AUC & PR-AUC & Brier & Slope & Sensitivity / specificity \\
+\midrule
+Logistic & \textbf{0.852} & \textbf{0.665} & \textbf{0.132} & 0.984 & 0.793 / 0.763 \\
+LDA & 0.847 & 0.655 & 0.134 & 0.914 & 0.820 / 0.745 \\
+Neural net, 16 & 0.843 & 0.647 & 0.136 & 0.887 & 0.745 / 0.795 \\
+Random forest & 0.843 & 0.638 & 0.141 & 0.729 & 0.702 / 0.810 \\
+Neural net, two layers & 0.841 & 0.634 & 0.139 & 0.877 & 0.729 / 0.788 \\
+Random forest, calibrated & 0.843 & 0.638 & 0.137 & 1.028 & 0.702 / 0.810 \\
+Tree & 0.816 & 0.541 & 0.141 & 0.921 & 0.781 / 0.742 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Paired DeLong tests against the logistic model on the test set.}
+\label{tab:delong}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Comparison & Difference in AUC & 95\% confidence interval & $p$ \\
+\midrule
+LDA & 0.0052 & 0.0015 to 0.0089 & 0.005 \\
+Random forest & 0.0095 & 0.0031 to 0.0159 & 0.004 \\
+Neural net, 16 & 0.0090 & 0.0040 to 0.0141 & 0.0005 \\
+Neural net, two layers & 0.0117 & 0.0052 to 0.0183 & 0.0005 \\
+Tree & 0.0362 & 0.0246 to 0.0478 & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration and thresholds}
+
+The logistic model is calibrated: slope 0.984, mean predicted risk 0.258 against
+an observed rate of 0.265. LDA and the networks are slightly over-confident, with
+slopes between 0.88 and 0.91. The random forest is the clear failure: slope 0.729
+and mean predicted risk 0.220. Its probabilities are too extreme at both ends,
+which matters as soon as a threshold is used. Platt scaling, a one-variable
+logistic regression fitted on the out-of-fold forest predictions, moves the slope
+to 1.028 and the mean to 0.258 without changing the ranking
+(Figure~\ref{fig:calibration}).
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{../figures/fig09_roc_test.png}
+\caption{Test ROC curves.}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+\includegraphics[width=\linewidth]{../figures/fig10_calibration.png}
+\caption{Reliability by risk bin.}
+\end{subfigure}
+\caption{Discrimination is tightly grouped except for the tree; calibration is
+not. The raw forest sits off the diagonal and Platt scaling corrects it.}
+\label{fig:calibration}
+\end{figure}
+
+At the logistic model's Youden threshold of 0.278, the test confusion matrix is
+445 true positives, 116 false negatives, 368 false positives and 1,185 true
+negatives. Sensitivity is 0.793 and specificity 0.763, so the model catches about
+four in five leavers while flagging about one in four stayers. Lowering the
+threshold to the cost rule of 0.10 raises sensitivity to 0.934 but cuts
+specificity to 0.513. The choice between these operating points is a business
+decision, not a statistical one.
+
+\subsection{Errors, subgroups and cost}
+
+The false negatives are not a random subset. Missed churners have a median tenure
+of 40 months against 7 months for correctly caught churners, and only 48\% of
+them are on month-to-month contracts against 98\% of the true positives. The
+model is therefore weakest on long-standing customers who leave, which is
+consistent with the idea that their departure is driven by factors not recorded
+in the file. Discrimination also falls within narrower contract groups: AUC is
+0.769 for month-to-month customers, 0.710 for one-year and 0.689 for two-year,
+although the last two rest on only 52 and 16 churners in the test set and should
+be read as indicative.
+
+The cost calculation makes the trade-off concrete. With an offer costing 50 and a
+lost customer costing 500, expected cost per 1,000 customers is 132,687 with no
+campaign, 50,000 with a campaign to everyone, 39,026 for the logistic model,
+38,458 for the two-layer network and 37,796 for the calibrated forest. The
+calibrated forest is the lowest in this sample, but the gap to the logistic model
+is about 3\%, and no interval is attached to that difference. The ranking by cost
+is also not the ranking by AUC, because cost depends on calibration and on the
+chosen threshold, not on discrimination alone.
+
+\section{Discussion}
+
+The central result is that the logistic regression is the best model on this data
+by discrimination, calibration and interpretability, and that the flexible models
+do not close the gap. This is not an accident of tuning. The exploratory analysis
+shows a signal that is largely additive and low-order: contract, tenure, internet
+service and payment method, with modest marginal effects from the add-on
+services. A linear logit represents that structure well. The forest and the
+network add interactions and non-linearities, but with 4,929 development rows and
+a noisy binary target, the extra flexibility mostly adds variance. The network
+result makes the point sharply: the smallest architecture wins and larger ones are
+worse.
+
+The calibration results change how the models should be used. A model can rank
+well and still be unusable at a cost-based threshold if its probabilities are
+wrong. The raw forest is exactly that case. Its AUC is close to the logistic
+model's, but at a threshold of 0.10 it would contact far more customers than its
+stated risk implies. Platt scaling fixes the probabilities without changing the
+ranking, and after calibration the forest becomes the lowest-cost policy in this
+sample. The practical recommendation is therefore conditional: use the logistic
+model when interpretability and a defensible probability matter, and use a
+calibrated forest when the only objective is expected cost and the threshold is
+chosen explicitly.
+
+The error analysis limits the strength of any claim. The model misses long-tenure
+customers disproportionately, and its discrimination within one-year and two-year
+contracts is weak. A retention team that acts only on the model's top decile will
+reach the short-tenure, month-to-month, fibre customers who dominate the positive
+class, and will miss the slower, less typical leavers. That is a property of the
+available predictors, not only of the model.
+
+\subsection*{Limitations}
+
+\begin{itemize}
+\item The data are observational and cross-sectional. The model predicts
+association, not the effect of a retention offer, and the cost calculation
+assumes that an offer prevents churn.
+\item The sample is one provider and one period. Churn rates and the strength of
+each predictor need not transfer to another market.
+\item Tenure and total charges are recorded at the end of the relationship for
+customers who leave, so they are post-hoc measurements. For a live customer the
+current tenure is known, which makes the predictor usable, but the interpretation
+is not causal.
+\item Model selection used the same five folds that produced the reported
+cross-validated numbers, so those numbers are mildly optimistic for the tuned
+models. The test set is the honest comparison, but it was used to compare seven
+models and to choose the cost winner, and the DeLong tests are not adjusted for
+multiple comparisons.
+\item The two networks train on 85\% of each fold because 15\% is held out for
+early stopping. Their gap to the logistic model is therefore, if anything,
+conservative.
+\item The forest produces exact zero probabilities for 150 test rows, so its log
+loss depends on the probability floor. AUC and Brier do not.
+\item Twenty-two rows duplicate another row on all content columns, and seven
+duplicated profiles straddle the split. The effect on 2,114 test rows is small
+but the test set is not strictly independent.
+\end{itemize}
+
+\section{Conclusion}
+
+The research question can be answered directly. Churn is predictable from
+account and service attributes to a useful degree: the logistic model reaches an
+AUC of 0.852 and catches about 79\% of leavers at a threshold that also keeps
+specificity at 76\%. A neural network does not improve on it. The best network,
+with a single hidden layer of 16 units, is 0.009 AUC behind, and every larger
+architecture is worse. The random forest is also behind and needs calibration
+before its probabilities can be used.
+
+For practice, the recommendation is a parsimonious logistic model with log
+tenure, used with an explicitly chosen threshold. If the retention team can state
+its offer cost and the margin at risk, the cost rule gives a defensible cut-off;
+if it cannot, the Youden threshold is a reasonable default. Flexible models
+should be treated as alternatives to be calibrated and tested, not as automatic
+improvements. The code, the full run log and every table in this report are in
+the repository at
+\url{https://github.com/MJ-117/mast6100-final-project}, and the pipeline
+reproduces the reported numbers from the raw file.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{islr} James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021)
+\textit{An Introduction to Statistical Learning}, 2nd edition. Springer.
+\bibitem{esl} Hastie, T., Tibshirani, R. and Friedman, J. (2009)
+\textit{The Elements of Statistical Learning}, 2nd edition. Springer.
+\bibitem{goodfellow} Goodfellow, I., Bengio, Y. and Courville, A. (2016)
+\textit{Deep Learning}. MIT Press.
+\bibitem{breiman} Breiman, L. (2001) Random forests. \textit{Machine Learning},
+45(1), 5--32.
+\bibitem{fisher} Fisher, R. A. (1936) The use of multiple measurements in
+taxonomic problems. \textit{Annals of Eugenics}, 7(2), 179--188.
+\bibitem{delong} DeLong, E. R., DeLong, D. M. and Clarke-Pearson, D. L. (1988)
+Comparing the areas under two or more correlated receiver operating
+characteristic curves: a nonparametric approach. \textit{Biometrics}, 44(3),
+837--845.
+\bibitem{platt} Platt, J. (1999) Probabilistic outputs for support vector machines
+and comparisons to regularized likelihood methods. In \textit{Advances in Large
+Margin Classifiers}. MIT Press.
+\bibitem{youden} Youden, W. J. (1950) Index for rating diagnostic tests.
+\textit{Cancer}, 3(1), 32--35.
+\bibitem{brier} Brier, G. W. (1950) Verification of forecasts expressed in terms
+of probability. \textit{Monthly Weather Review}, 78(1), 1--3.
+\bibitem{fawcett} Fawcett, T. (2006) An introduction to ROC analysis.
+\textit{Pattern Recognition Letters}, 27(8), 861--874.
+\bibitem{ibm} IBM (2024) Telco Customer Churn sample data.
+\url{https://github.com/IBM/telco-customer-churn-on-icp4d}.
+\end{thebibliography}
+
+\appendix
+\section{Reproducibility}
+
+The repository at \url{https://github.com/MJ-117/mast6100-final-project}
+contains the code, the data file, the figures and every table quoted above. The
+pipeline is run from the project root with
+
+\begin{center}
+\texttt{source("run\_all.R")}
+\end{center}
+
+\noindent
+which writes a timestamped log to \texttt{output/}. The stages are:
+
+\begin{itemize}
+\item \texttt{R/00\_setup.R}: paths, packages, plotting theme and helpers.
+\item \texttt{R/01\_data\_audit.R}: downloads the file if absent, audits it and
+applies the cleaning rules.
+\item \texttt{R/02\_eda.R}: exploratory tables and Figure 2.
+\item \texttt{R/03\_models.R}: stratified split, five folds, logistic and LDA
+specifications.
+\item \texttt{R/04\_trees.R}: tree and random forest tuning.
+\item \texttt{R/05\_neural\_network.R}: three architectures and the learning curve.
+\item \texttt{R/06\_evaluation.R}: test predictions, thresholds, calibration,
+DeLong tests, error profile and cost table.
+\end{itemize}
+
+The run takes about six minutes on a laptop. It was developed with R 4.5.2 and
+the package versions printed at the top of the log. All random steps use seed
+2026. The test rows are created in stage 3 and are not used again until stage 6.
+
+\end{document}

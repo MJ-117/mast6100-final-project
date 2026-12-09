@@ -94,7 +94,7 @@ Testing, Issues, Resolution) in the commit message.
 | 2026-12-06 | 4 | Classification tree and random forest tuned; CV AUC 0.809 and 0.829 |
 | 2026-12-07 | 5 | Neural network built and tuned; best CV AUC 0.840 with one hidden layer of 16 |
 | 2026-12-08 | 6 | Test comparison, Platt calibration, CV-chosen thresholds, DeLong tests, error profile |
-| planned | 7 | Report written and compiled |
+| 2026-12-09 | 7 | Report written and compiled: 10 pages, source and PDF in report/ |
 | planned | 8 | Five-page slide deck prepared |
 | planned | 9 | Final QA: clean-clone reproduction, README, submission ZIP |
 

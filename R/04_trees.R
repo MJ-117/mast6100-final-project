@@ -95,15 +95,10 @@ print(head(splits, 10))
 tree_simple <- rpart(formula_used, data = dev, method = "class",
                      control = rpart.control(cp = 0.01, minsplit = 20,
                                              minbucket = 10, xval = 0))
-png(file.path(path_figures, "fig06_tree.png"), width = 2200, height = 1500, res = 200)
+png(file.path(path_figures, "fig06_tree.png"), width = 2400, height = 1500, res = 200)
 rpart.plot::rpart.plot(tree_simple, type = 2, extra = 104, fallen.leaves = TRUE,
-                       cex = 1, box.palette = "BuOr", shadow.col = "grey85",
-                       branch.lty = 3,
-                       main = paste0("Simplified classification tree (cp = 0.01)\n",
-                                     "Shown for readability; the tuned tree at cp = ",
-                                     best_cp, " has ",
-                                     sum(fit_tree_final$frame$var == "<leaf>"),
-                                     " leaves"))
+                       cex = 1.15, box.palette = "BuOr", shadow.col = "grey85",
+                       branch.lty = 3)
 dev.off()
 cat("  figure saved: figures/fig06_tree.png\n\n")
 
