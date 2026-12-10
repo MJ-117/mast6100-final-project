@@ -11,9 +11,13 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage[hidelinks]{hyperref}
-\setstretch{1.08}
+\setstretch{1.05}
 \setlength{\parskip}{2pt}
 \captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
 
 \title{\vspace{-1.2cm}\textbf{Predicting Customer Churn}\\[2pt]
 \large A comparison of logistic regression, discriminant analysis, trees, a random forest and a neural network}
@@ -91,7 +95,7 @@ sample notebooks and mirrored in the public repository
 \caption{Variables used in the analysis. All categorical variables enter the
 models as factors with the first listed level as reference.}
 \label{tab:variables}
-\begin{tabular}{@{}p{2.6cm}p{9.4cm}p{3.6cm}@{}}
+\begin{tabular}{@{}p{2.4cm}p{8.9cm}p{3.9cm}@{}}
 \toprule
 Group & Variables & Values \\
 \midrule
@@ -204,7 +208,7 @@ caption.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{../figures/fig06_tree.png}
+\includegraphics[width=0.88\textwidth]{../figures/fig06_tree.png}
 \caption{Simplified classification tree at $cp=0.01$, shown for readability. The
 tuned tree used in the comparison has 24 leaves and is fitted at $cp=0.003$.}
 \label{fig:tree}
@@ -284,6 +288,7 @@ With 50 per offer and 500 per lost customer, $p^{*}=0.10$. Models are compared o
 the test set with paired DeLong tests, which account for the correlation between
 two ROC curves computed on the same rows.
 
+\pagebreak[3]
 \section{Results}
 
 \subsection{Exploratory analysis}
@@ -487,7 +492,7 @@ reach the short-tenure, month-to-month, fibre customers who dominate the positiv
 class, and will miss the slower, less typical leavers. That is a property of the
 available predictors, not only of the model.
 
-\subsection*{Limitations}
+\subsection{Limitations}
 
 \begin{itemize}
 \item The data are observational and cross-sectional. The model predicts
@@ -531,11 +536,12 @@ if it cannot, the Youden threshold is a reasonable default. Flexible models
 should be treated as alternatives to be calibrated and tested, not as automatic
 improvements. The code, the full run log and every table in this report are in
 the repository at
-\url{https://github.com/MJ-117/mast6100-final-project}, and the pipeline
+\href{https://github.com/MJ-117/mast6100-final-project}%
+{\texttt{github.com/MJ-117/mast6100-final-project}}, and the pipeline
 reproduces the reported numbers from the raw file.
 
 \begin{thebibliography}{9}
-\small
+\footnotesize
 \bibitem{islr} James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021)
 \textit{An Introduction to Statistical Learning}, 2nd edition. Springer.
 \bibitem{esl} Hastie, T., Tibshirani, R. and Friedman, J. (2009)
@@ -543,22 +549,22 @@ reproduces the reported numbers from the raw file.
 \bibitem{goodfellow} Goodfellow, I., Bengio, Y. and Courville, A. (2016)
 \textit{Deep Learning}. MIT Press.
 \bibitem{breiman} Breiman, L. (2001) Random forests. \textit{Machine Learning},
-45(1), 5--32.
+45(1), 5-32.
 \bibitem{fisher} Fisher, R. A. (1936) The use of multiple measurements in
-taxonomic problems. \textit{Annals of Eugenics}, 7(2), 179--188.
+taxonomic problems. \textit{Annals of Eugenics}, 7(2), 179-188.
 \bibitem{delong} DeLong, E. R., DeLong, D. M. and Clarke-Pearson, D. L. (1988)
 Comparing the areas under two or more correlated receiver operating
 characteristic curves: a nonparametric approach. \textit{Biometrics}, 44(3),
-837--845.
+837-845.
 \bibitem{platt} Platt, J. (1999) Probabilistic outputs for support vector machines
 and comparisons to regularized likelihood methods. In \textit{Advances in Large
 Margin Classifiers}. MIT Press.
 \bibitem{youden} Youden, W. J. (1950) Index for rating diagnostic tests.
-\textit{Cancer}, 3(1), 32--35.
+\textit{Cancer}, 3(1), 32-35.
 \bibitem{brier} Brier, G. W. (1950) Verification of forecasts expressed in terms
-of probability. \textit{Monthly Weather Review}, 78(1), 1--3.
+of probability. \textit{Monthly Weather Review}, 78(1), 1-3.
 \bibitem{fawcett} Fawcett, T. (2006) An introduction to ROC analysis.
-\textit{Pattern Recognition Letters}, 27(8), 861--874.
+\textit{Pattern Recognition Letters}, 27(8), 861-874.
 \bibitem{ibm} IBM (2024) Telco Customer Churn sample data.
 \url{https://github.com/IBM/telco-customer-churn-on-icp4d}.
 \end{thebibliography}
@@ -578,13 +584,10 @@ pipeline is run from the project root with
 which writes a timestamped log to \texttt{output/}. The stages are:
 
 \begin{itemize}
-\item \texttt{R/00\_setup.R}: paths, packages, plotting theme and helpers.
-\item \texttt{R/01\_data\_audit.R}: downloads the file if absent, audits it and
-applies the cleaning rules.
-\item \texttt{R/02\_eda.R}: exploratory tables and Figure 2.
-\item \texttt{R/03\_models.R}: stratified split, five folds, logistic and LDA
-specifications.
-\item \texttt{R/04\_trees.R}: tree and random forest tuning.
+\item \texttt{R/00\_setup.R} to \texttt{R/02\_eda.R}: paths, packages, data
+download and audit, cleaning and the exploratory figures.
+\item \texttt{R/03\_models.R} and \texttt{R/04\_trees.R}: split, folds, logistic
+and LDA specifications, tree and forest tuning.
 \item \texttt{R/05\_neural\_network.R}: three architectures and the learning curve.
 \item \texttt{R/06\_evaluation.R}: test predictions, thresholds, calibration,
 DeLong tests, error profile and cost table.

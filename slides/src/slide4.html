@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"></head>
+<body><div class="slide">
+  <div class="kicker">Methodology</div>
+  <div class="page">04 / 05</div>
+  <h2>Five families, one protocol</h2>
+  <div class="cards">
+    <div class="card"><div class="name">Logistic<br>regression</div><div class="math">logit(p) = X&beta;</div><div class="desc">Maximum likelihood, odds ratios. Main effects with log tenure; 17 predictors after collinearity checks.</div></div>
+    <div class="card"><div class="name">Linear<br>discriminant</div><div class="math">&delta;<sub>k</sub>(x) = x&#8242;&Sigma;<sup>-1</sup>&mu;<sub>k</sub> + log &pi;<sub>k</sub></div><div class="desc">Gaussian classes with a shared covariance. Classical generative benchmark.</div></div>
+    <div class="card"><div class="name">Classification<br>tree</div><div class="math">G = 1 &minus; &Sigma; p<sub>k</sub><sup>2</sup></div><div class="desc">Recursive Gini splits, cost-complexity tuned by cross-validation.</div></div>
+    <div class="card"><div class="name">Random<br>forest</div><div class="math">Var = &rho;&sigma;<sup>2</sup> + (1&minus;&rho;)&sigma;<sup>2</sup>/B</div><div class="desc">Bagging plus random subspaces. mtry tuned; 1,000 trees in the final fit.</div></div>
+    <div class="card"><div class="name">Neural<br>network</div><div class="math">p = &sigma;(W<sub>2</sub>ReLU(W<sub>1</sub>x))</div><div class="desc">Written from scratch. Backprop, momentum, L2, early stopping. Three sizes compared.</div></div>
+  </div>
+  <div class="validation">
+    <span class="step">Stratified 70/30</span><span class="arrow">&rarr;</span>
+    <span class="step">5-fold CV</span><span class="arrow">&rarr;</span>
+    <span class="step">thresholds on out-of-fold</span><span class="arrow">&rarr;</span>
+    <span class="step">one test evaluation</span>
+    <span class="metric"><b>AUC</b> &middot; PR-AUC &middot; Brier &middot; calibration &middot; DeLong</span>
+  </div>
+  <div class="footer"><span>MAST6100 &middot; Final project</span><span>MJ-117</span></div>
+</div></body></html>

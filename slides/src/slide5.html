@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"></head>
+<body><div class="slide">
+  <div class="kicker">Results and conclusion</div>
+  <div class="page">05 / 05</div>
+  <h2>Simplicity wins</h2>
+  <div class="result-grid">
+    <div>
+      <table>
+        <tr><th>Model</th><th class="num">AUC</th><th class="num">PR-AUC</th><th class="num">Cal. slope</th></tr>
+        <tr class="hl"><td>Logistic regression</td><td class="num">0.852</td><td class="num">0.665</td><td class="num">0.984</td></tr>
+        <tr><td>LDA</td><td class="num">0.847</td><td class="num">0.655</td><td class="num">0.914</td></tr>
+        <tr><td>Neural net (16)</td><td class="num">0.843</td><td class="num">0.647</td><td class="num">0.887</td></tr>
+        <tr><td>Random forest</td><td class="num">0.843</td><td class="num">0.638</td><td class="num">0.729</td></tr>
+        <tr><td>Neural net (32-16)</td><td class="num">0.841</td><td class="num">0.634</td><td class="num">0.877</td></tr>
+        <tr><td>Classification tree</td><td class="num">0.816</td><td class="num">0.541</td><td class="num">0.921</td></tr>
+      </table>
+      <div class="note">Held-out test set, 2,114 customers, predicted once. Every difference from the logistic model is significant in a paired DeLong test (p &lt; 0.01).</div>
+      <div class="recommendation"><b>Recommendation.</b> Use the logistic model for ranking and interpretation. Choose the calibrated forest only when expected cost is the sole objective, and state the threshold explicitly.</div>
+    </div>
+    <div class="takeaways">
+      <div class="takeaway"><div class="n">1</div><div><b>More flexibility did not help.</b> The smallest network beat both larger ones; the forest and the tree stayed behind the logistic model.</div></div>
+      <div class="takeaway"><div class="n">2</div><div><b>Ranking is not enough.</b> The raw forest ranks well but its probabilities are too extreme (slope 0.729). Platt scaling fixes them to 1.028.</div></div>
+      <div class="takeaway"><div class="n">3</div><div><b>The threshold is a business choice.</b> At 0.28 the model catches 79% of leavers with 76% specificity; at the 50/500 cost rule of 0.10 it catches 93% but flags half the stayers.</div></div>
+      <div class="cost"><span class="big">37,796 vs 39,026</span>Expected cost per 1,000 customers, calibrated forest against logistic, at 50 per offer and 500 per lost customer. The gap is about 3% and has no interval.</div>
+    </div>
+  </div>
+  <div class="footer"><span>MAST6100 &middot; Final project</span><span>MJ-117 &middot; github.com/MJ-117/mast6100-final-project</span></div>
+</div></body></html>

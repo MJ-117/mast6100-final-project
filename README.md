@@ -49,7 +49,7 @@ data/                 source CSV and data dictionary
 figures/              every figure used in the report
 output/               printed tables, model objects and run logs
 report/               the report source and PDF
-slides/               the five-page presentation
+slides/               the five-page deck: PPTX, HTML source and renders
 docs/                 the analysis plan written before the work
 ```
 
@@ -95,10 +95,10 @@ Testing, Issues, Resolution) in the commit message.
 | 2026-12-07 | 5 | Neural network built and tuned; best CV AUC 0.840 with one hidden layer of 16 |
 | 2026-12-08 | 6 | Test comparison, Platt calibration, CV-chosen thresholds, DeLong tests, error profile |
 | 2026-12-09 | 7 | Report written and compiled: 10 pages, source and PDF in report/ |
-| planned | 8 | Five-page slide deck prepared |
+| 2026-12-09 | 8 | Five-page deck built: 16:9 PPTX, HTML source and rendered slides |
 | planned | 9 | Final QA: clean-clone reproduction, README, submission ZIP |
 
-Rows dated 4 to 8 December are committed work. Rows marked planned are not yet
+Rows dated 4 to 9 December are committed work. Rows marked planned are not yet
 in the repository; the table is updated as each one lands.
 
 The table is updated as each stage lands. The commit history is the primary
