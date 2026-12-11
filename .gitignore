@@ -8,3 +8,9 @@ output/*.rds
 report/*.aux
 report/*.log
 report/*.out
+report/*.4tc
+report/*.dvi
+report/*.tmp
+report/*.xref
+report/docx_assets/
+slides/render_srgb/

@@ -37,14 +37,14 @@ addresses or payment details.
 | Dependents | dependents | binary | No, Yes | predictor |
 | tenure | tenure | integer | 0 to 72 months | predictor |
 | PhoneService | phone_service | binary | No, Yes | predictor |
-| MultipleLines | multiple_lines | binary after cleaning | No, Yes, No phone service | predictor |
+| MultipleLines | multiple_lines | binary after cleaning | No, Yes (source also No phone service) | predictor |
 | InternetService | internet_service | 3 levels | DSL, Fiber optic, No | predictor |
-| OnlineSecurity | online_security | binary after cleaning | No, Yes, No internet service | predictor |
-| OnlineBackup | online_backup | binary after cleaning | No, Yes, No internet service | predictor |
-| DeviceProtection | device_protection | binary after cleaning | No, Yes, No internet service | predictor |
-| TechSupport | tech_support | binary after cleaning | No, Yes, No internet service | predictor |
-| StreamingTV | streaming_tv | binary after cleaning | No, Yes, No internet service | predictor |
-| StreamingMovies | streaming_movies | binary after cleaning | No, Yes, No internet service | predictor |
+| OnlineSecurity | online_security | binary after cleaning | No, Yes (source also No internet service) | predictor |
+| OnlineBackup | online_backup | binary after cleaning | No, Yes (source also No internet service) | predictor |
+| DeviceProtection | device_protection | binary after cleaning | No, Yes (source also No internet service) | predictor |
+| TechSupport | tech_support | binary after cleaning | No, Yes (source also No internet service) | predictor |
+| StreamingTV | streaming_tv | binary after cleaning | No, Yes (source also No internet service) | predictor |
+| StreamingMovies | streaming_movies | binary after cleaning | No, Yes (source also No internet service) | predictor |
 | Contract | contract | 3 levels | Month-to-month, One year, Two year | predictor |
 | PaperlessBilling | paperless_billing | binary | No, Yes | predictor |
 | PaymentMethod | payment_method | 4 levels | Bank transfer (automatic), Credit card (automatic), Electronic check, Mailed check | predictor |

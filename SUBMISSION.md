@@ -6,7 +6,7 @@
 
 ## What to upload to Moodle
 
-1. `report/report.pdf`: the final report, 10 pages.
+1. `report/report.pdf`: the final report, 10 pages, with `report/report.docx` as an editable copy of the same text.
 2. `slides/MAST6100_Churn_Presentation.pptx`: the five-slide presentation.
 3. The ZIP of code and supporting materials supplied alongside this note.
 
@@ -32,11 +32,11 @@ The data file is included, so no download is needed.
 
 ## Contents of the ZIP
 
-- `R/`: the seven pipeline stages and the from-scratch neural network.
+- `R/`: the pipeline stages, including the from-scratch network and its gradient check.
 - `data/`: the source CSV and the data dictionary.
 - `figures/`: all figures used in the report and slides.
 - `output/`: result tables, model objects and the latest run log.
-- `report/`: the LaTeX source and compiled PDF.
+- `report/`: the LaTeX source, the compiled PDF and the editable DOCX.
 - `slides/`: the PPTX deck, its HTML source and the rendered slides.
 - `docs/`: the analysis plan written before the work.
 - `README.md`: layout, run instructions, results summary and caveats.

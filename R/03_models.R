@@ -55,8 +55,8 @@ folds     <- make_stratified_folds(dev$churn, k = 5, seed = seed_value)
 
 cat("--- 1. Split ----------------------------------------------------------\n")
 cat("Development rows:", length(train_idx), "  Test rows:", length(test_idx), "\n")
-cat(sprintf("Churn rate: development %.2f%%, test %.2f%%\n",
-            100 * mean(dev$churn == "Yes"), 100 * mean(clean$churn[test_idx] == "Yes")))
+cat(sprintf("Churn rate in the development rows: %.2f%%\n",
+            100 * mean(dev$churn == "Yes")))
 cat("Fold sizes:", paste(lengths(folds), collapse = ", "), "\n")
 cat("Churn rate per fold:",
     paste(sprintf("%.2f%%", 100 * vapply(folds, function(i) mean(dev$churn[i] == "Yes"), numeric(1))),
@@ -243,7 +243,7 @@ if ("log_tenure" %in% glm_or$term) {
 write_csv(glm_or, file.path(path_output, "glm_coefficients.csv"))
 write_csv(cv_summary, file.path(path_output, "cv_metrics_stage3.csv"))
 saveRDS(cv_all, file.path(path_output, "cv_predictions_stage3.rds"))
-saveRDS(list(formula = chosen_formula, model = best_glm),
+saveRDS(list(formula = chosen_formula, lda_formula = f_log, model = best_glm),
         file.path(path_output, "chosen_glm.rds"))
 
 cat("\nStage 3 complete. The test rows remain untouched:\n")

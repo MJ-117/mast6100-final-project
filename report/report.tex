@@ -118,16 +118,15 @@ they are different customer identifiers that happen to share every recorded
 attribute, and the overlap is reported as a limitation. Only
 \texttt{TotalCharges} has missing values: 11 blanks, all belonging to customers
 with tenure zero, so they are structural rather than unknown and are set to
-zero. No other variable is missing, so no imputation is used.
+zero. No other variable is missing, so no further imputation is used.
 
 Seven service variables had a structural level, ``No internet service'' or ``No
 phone service'', meaning the service does not apply. These levels are collapsed
 into ``No''; the applicable service is already recorded by
 \texttt{internet\_service} and \texttt{phone\_service}. The collapse merges a
 low-churn group with a higher-churn declined group and therefore attenuates
-their measured association. Section~\ref{sec:eda} reports Cramer's V within
-internet users next to the pooled value, and the interpretation uses the
-within-group figures.
+their measured association. The exploratory analysis reports Cram\'er's V within internet users next to the
+pooled value, and the interpretation uses the within-group figures.
 
 After cleaning the table has 7,043 rows and 19 predictors with no missing
 values. The data satisfy the brief's requirements: more than 1,000 observations,
@@ -165,9 +164,9 @@ The model assumes independent observations, a linear relationship between the
 predictors and the log odds, no perfect separation, and no severe collinearity.
 The last assumption is checked directly. \texttt{total\_charges} is close to
 tenure times monthly charges, and \texttt{monthly\_charges} is itself almost
-determined by the service portfolio. Including both produces a generalised
-variance inflation factor in the hundreds for monthly charges and unstable
-service coefficients. Specifications are therefore compared on held-out folds:
+determined by the service portfolio. Including both produces a generalised VIF
+root of 26.6 for monthly charges (a GVIF of about 700) and unstable service
+coefficients. Specifications are therefore compared on held-out folds:
 the full 19-predictor model, the same without total charges, the same without
 either charge variable, and a version replacing tenure with
 $\log(\text{tenure}+1)$. The log term follows the exploratory finding that churn
@@ -201,7 +200,10 @@ G=1-\sum_{k}p_k^2,
 \end{equation}
 where $p_k$ is the share of class $k$ in the node. Growth stops when an
 improvement is smaller than the cost-complexity penalty $cp$. The parameter is
-tuned over a grid by cross-validation, and the chosen tree has 24 leaves. A
+tuned over a grid by cross-validation, and the chosen tree has 24 leaves. The
+method assumes that axis-aligned splits approximate the decision boundary well
+enough and that a single tree is stable under resampling; the second assumption
+is doubtful, which is why the forest is added. A
 24-leaf tree cannot be read on a page, so Figure~\ref{fig:tree} shows a
 four-leaf tree grown at $cp=0.01$ and states the size of the tuned tree in its
 caption.
@@ -225,7 +227,9 @@ is
 \operatorname{Var}(\bar T)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2 .
 \end{equation}
 Adding trees removes the second term but not the first, which is why reducing
-the correlation between trees through \texttt{mtry} matters. \texttt{mtry} is
+the correlation between trees through \texttt{mtry} matters. The method assumes
+exchangeable rows and that decorrelating trees reduces variance; correlated
+trees limit the gain. \texttt{mtry} is
 tuned over 2, 4 and 6; the chosen value is 2. The final forest uses 1,000 trees,
 and the out-of-bag error is 0.205.
 
@@ -256,15 +260,20 @@ for that early-stopping check, so the network sees 85\% of the rows that the
 other models see. Three architectures are compared: 16 units, 32 then 16, and 64
 then 32. The smallest wins, which is itself evidence about capacity.
 
-The network is written in base R rather than called from a library. Every
+The model assumes a smooth deterministic mapping from inputs to log odds,
+requires scaled inputs, and optimises a non-convex loss with no guarantee of a
+global optimum. The data meet the scaling requirement and provide enough rows to
+fit a small network. The network is written in base R rather than called from a
+library. Every
 gradient was checked against a central finite difference before the results were
-used; the maximum relative error is about $10^{-7}$ for every weight matrix and
-bias vector.
+used; the maximum relative error is $1.5 \times 10^{-6}$ across every weight
+matrix and bias vector.
 
 \subsection{Validation and metrics}
 
 Every model is fitted on the same development rows and the same five
-stratified folds. Discrimination is measured by the area under the ROC curve \cite{fawcett},
+stratified folds. All models use the same 17-predictor design, with
+$\log(\text{tenure}+1)$ in place of tenure. Discrimination is measured by the area under the ROC curve \cite{fawcett},
 \begin{equation}
 \mathrm{AUC}=P(\hat p_{+}>\hat p_{-}),
 \end{equation}
@@ -284,7 +293,10 @@ $c_{\text{offer}} < c_{\text{lost}}\,p$, so the threshold is
 \begin{equation}
 p^{*}=\frac{c_{\text{offer}}}{c_{\text{lost}}} .
 \end{equation}
-With 50 per offer and 500 per lost customer, $p^{*}=0.10$. Models are compared on
+With 50 per offer and 500 per lost customer, $p^{*}=0.10$. On the test set the
+80\% rule only approximately reproduces its target: realised sensitivity was
+0.82 for the logistic model, 0.80 for LDA, and 0.78 for the tree and the 16-unit
+network. Models are compared on
 the test set with paired DeLong tests \cite{delong}, which account for the correlation between
 two ROC curves computed on the same rows.
 
@@ -294,11 +306,11 @@ two ROC curves computed on the same rows.
 \subsection{Exploratory analysis}
 \label{sec:eda}
 
-Contract type is the strongest single categorical predictor (Cramer's V 0.41),
+Contract type is the strongest single categorical predictor (Cram\'er's V 0.41),
 followed by internet service (0.32) and payment method (0.30). Churn is 42.7\%
 among month-to-month customers, 11.3\% among one-year customers and 2.8\% among
 two-year customers. Tenure shows the expected non-linear decline: 54.3\% churn in
-months 0 to 5 and 6.1\% after 66 months (Figure~\ref{fig:eda}). Fibre customers
+months 0 to 5 and 6.1\% in months 66 to 72 (Figure~\ref{fig:eda}). Fibre customers
 who pay by electronic check churn at 53.2\%, the highest of the twelve
 service-payment cells, while customers with no internet service churn at 2.7\%
 to 12.3\% depending on payment method. The association table is dominated by
@@ -319,7 +331,7 @@ rates; whiskers and bands are Wilson 95\% intervals.}
 \label{fig:eda}
 \end{figure}
 
-The service variables need a caveat. Their pooled Cramer's V can understate the
+The service variables need a caveat. Their pooled Cram\'er's V can understate the
 association because ``service not applicable'' was collapsed into ``No''. Among
 internet users only, the values rise from 0.171 to 0.281 for online security,
 from 0.165 to 0.274 for tech support, and from 0.082 to 0.196 for online backup.
@@ -334,8 +346,10 @@ with log tenure is the best model (AUC 0.847, PR-AUC 0.670, Brier 0.134). LDA is
 close at 0.843. The random forest reaches 0.829 and the tuned tree 0.809. The
 16-unit network reaches 0.840 and the two-layer network 0.838, so extra capacity
 does not help. The full 19-predictor logistic model, which includes both charge
-variables, reaches 0.843 with a largest generalised VIF root of 26.6; removing
-monthly charges costs almost none and removes the instability.
+variables, reaches 0.843 with a largest generalised VIF root of 26.6. Removing
+only total charges leaves the root at 26.6 and changes AUC by 0.002; removing
+both charge variables brings the root to 1.49 at 0.841, and replacing tenure with
+$\log(\text{tenure}+1)$ then lifts AUC to 0.847.
 
 \begin{table}[htbp]
 \centering
@@ -349,7 +363,7 @@ Model & AUC & PR-AUC & Brier & Log loss \\
 Logistic, log tenure & \textbf{0.847} & \textbf{0.670} & \textbf{0.134} & \textbf{0.413} \\
 LDA & 0.843 & 0.665 & 0.135 & 0.419 \\
 Random forest & 0.829 & 0.635 & 0.142 & 0.449 \\
-Neural net, 16 units & 0.840 & 0.651 & 0.137 & 0.423 \\
+Neural net, 16 units & 0.840 & 0.651 & 0.137 & 0.422 \\
 Neural net, 32 and 16 & 0.838 & 0.645 & 0.138 & 0.425 \\
 Classification tree & 0.809 & 0.610 & 0.144 & 0.447 \\
 \bottomrule
@@ -358,13 +372,16 @@ Classification tree & 0.809 & 0.610 & 0.144 & 0.447 \\
 
 \subsection{Test set}
 
-The test set was predicted once, after every choice was fixed. The ranking is
-unchanged (Table~\ref{tab:test}). The logistic model leads at AUC 0.852, followed
+The test set was predicted once, after every choice was fixed. The top three are unchanged, although the forest overtakes the two-layer
+network on the test set; every other pair keeps its order
+(Table~\ref{tab:test}). The logistic model leads at AUC 0.852, followed
 by LDA at 0.847, the 16-unit network at 0.843, the forest at 0.843, the two-layer
 network at 0.841 and the tree at 0.816. Every difference from the logistic model
 is significant in a paired DeLong test (Table~\ref{tab:delong}), including the
 small LDA difference of 0.005 (95\% CI 0.002 to 0.009, $p=0.005$). The forest
-and the 16-unit network are 0.009 behind, with intervals that exclude zero.
+and the 16-unit network are about 0.01 behind, with intervals that exclude zero.
+Always predicting No would score 73.5\% accuracy on the test set; at its Youden
+threshold the logistic model scores 77.1\% accuracy and 0.778 balanced accuracy.
 
 \begin{table}[htbp]
 \centering
@@ -409,8 +426,8 @@ Tree & 0.0362 & 0.0246 to 0.0478 & $<0.001$ \\
 \subsection{Calibration and thresholds}
 
 The logistic model is calibrated: slope 0.984, mean predicted risk 0.258 against
-an observed rate of 0.265. LDA and the networks are slightly over-confident, with
-slopes between 0.88 and 0.91. The random forest is the clear failure: slope 0.729
+an observed rate of 0.265. LDA and the 16-unit network are slightly over-confident, with
+slopes of 0.914 and 0.887, and the two-layer network has a slope of 0.877. The random forest is the clear failure: slope 0.729
 and mean predicted risk 0.220. Its probabilities are too extreme at both ends,
 which matters as soon as a threshold is used. Platt scaling \cite{platt}, a one-variable
 logistic regression fitted on the out-of-fold forest predictions, moves the slope
@@ -452,7 +469,8 @@ in the file. Discrimination also falls within narrower contract groups: AUC is
 although the last two rest on only 52 and 16 churners in the test set and should
 be read as indicative.
 
-The cost calculation makes the trade-off concrete. With an offer costing 50 and a
+The cost calculation makes the trade-off concrete. All strategies are evaluated
+at the common 0.10 threshold. With an offer costing 50 and a
 lost customer costing 500, expected cost per 1,000 customers is 132,687 with no
 campaign, 50,000 with a campaign to everyone, 39,026 for the logistic model,
 38,458 for the two-layer network and 37,796 for the calibrated forest. The
@@ -540,7 +558,7 @@ the repository at
 {\texttt{github.com/MJ-117/mast6100-final-project}}, and the pipeline
 reproduces the reported numbers from the raw file.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{11}
 \footnotesize
 \bibitem{islr} James, G., Witten, D., Hastie, T. and Tibshirani, R. (2021)
 \textit{An Introduction to Statistical Learning}, 2nd edition. Springer.
@@ -593,7 +611,7 @@ and LDA specifications, tree and forest tuning.
 DeLong tests, error profile and cost table.
 \end{itemize}
 
-The run takes about six minutes on a laptop. It was developed with R 4.5.2 and
+The run takes about four to six minutes on a laptop. It was developed with R 4.5.2 and
 the package versions printed at the top of the log. All random steps use seed
 2026. The test rows are created in stage 3 and are not used again until stage 6.
 

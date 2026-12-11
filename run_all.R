@@ -19,6 +19,7 @@ sink(log_con, type = "message")      # warnings and messages to the log
 options(warn = 1)                    # show warnings as they happen
 
 run_started_at <- Sys.time()
+run_ok <- FALSE
 
 run_stage <- function(file) {
   cat("\n----------------------------------------------------------------------\n")
@@ -39,10 +40,18 @@ tryCatch({
   run_stage("R/03_models.R")
   run_stage("R/04_trees.R")
   run_stage("R/05_neural_network.R")
+  run_stage("R/05b_gradient_check.R")
   run_stage("R/06_evaluation.R")
+  run_ok <- TRUE
 }, finally = {
-  cat("\nRun finished:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "\n")
-  cat("Elapsed:", round(as.numeric(difftime(Sys.time(), run_started_at, units = "mins")), 2), "minutes\n")
+  if (run_ok) {
+    cat("\nRun finished:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "\n")
+    cat("Elapsed:", round(as.numeric(difftime(Sys.time(), run_started_at, units = "mins")), 2), "minutes\n")
+  } else {
+    cat("\nRun ABORTED after",
+        round(as.numeric(difftime(Sys.time(), run_started_at, units = "mins")), 2),
+        "minutes. See STAGE FAILED above.\n")
+  }
   sink(type = "message")
   sink()
   close(log_con)

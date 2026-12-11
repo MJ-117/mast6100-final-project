@@ -12,6 +12,10 @@
 
 if (!exists("project_ready")) {
 
+  if (!file.exists("README.md")) {
+    stop("Run from the project root (the folder containing README.md).", call. = FALSE)
+  }
+
   # ---- paths ----------------------------------------------------------------
   path_data_raw     <- file.path("data", "telco_churn.csv")            # downloaded source file, untouched
   path_data_clean   <- file.path("data", "processed", "churn_clean.rds")  # cleaned modelling table

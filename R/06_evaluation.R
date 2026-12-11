@@ -59,7 +59,8 @@ cat("Test churn rate:", sprintf("%.2f%%", 100 * mean(test$churn == "Yes")), "\n\
 cat("--- 1. Refit on development, predict test once ------------------------\n")
 
 glm_final <- glm(chosen$formula, data = dev, family = binomial())
-lda_final <- MASS::lda(chosen$formula, data = dev)
+lda_formula <- if (!is.null(chosen$lda_formula)) chosen$lda_formula else chosen$formula
+lda_final <- MASS::lda(lda_formula, data = dev)
 tree_final <- rpart(chosen$formula, data = dev, method = "class",
                     control = rpart.control(cp = tree_models$tree_cp, minsplit = 20,
                                             minbucket = 10, xval = 0))

@@ -22,7 +22,7 @@ IBM Telco Customer Churn, a public sample published by IBM with its watsonx
 sample notebooks. The copy used here is the one maintained in the IBM GitHub
 repository `IBM/telco-customer-churn-on-icp4d`.
 
-- 7,043 customers and 20 predictors (19 after the identifier is dropped)
+- 7,043 customers and 19 predictors
 - Target: `Churn`, 1,869 Yes (26.54%) and 5,174 No
 - One variable with missing values: `TotalCharges`, 11 blanks (0.16% of rows)
 - The dataset is not used in the course, and is not one of the standard examples
@@ -48,7 +48,7 @@ run_all.R             runs every stage in order and writes a log
 data/                 source CSV and data dictionary
 figures/              every figure used in the report
 output/               printed tables, model objects and run logs
-report/               the report source and PDF
+report/               the report source, PDF and editable DOCX
 slides/               the five-page deck: PPTX, HTML source and renders
 docs/                 the analysis plan written before the work
 ```
@@ -94,7 +94,7 @@ Testing, Issues, Resolution) in the commit message.
 | 2026-12-06 | 4 | Classification tree and random forest tuned; CV AUC 0.809 and 0.829 |
 | 2026-12-07 | 5 | Neural network built and tuned; best CV AUC 0.840 with one hidden layer of 16 |
 | 2026-12-08 | 6 | Test comparison, Platt calibration, CV-chosen thresholds, DeLong tests, error profile |
-| 2026-12-09 | 7 | Report written and compiled: 10 pages, source and PDF in report/ |
+| 2026-12-09 | 7 | Report written and compiled: 10 pages, with PDF and DOCX in report/ |
 | 2026-12-09 | 8 | Five-page deck built: 16:9 PPTX, HTML source and rendered slides |
 | planned | 9 | Final QA: clean-clone reproduction, README, submission ZIP |
 

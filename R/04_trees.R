@@ -80,7 +80,7 @@ cat("tuning table shows whether that complexity buys any held-out accuracy.\n\n"
 fit_tree_final <- rpart(formula_used, data = dev, method = "class",
                         control = rpart.control(cp = best_cp, minsplit = 20,
                                                 minbucket = 10, xval = 10))
-cat("Final tree: ", nrow(fit_tree_final$frame) - 1, "splits and",
+cat("Final tree: ", sum(fit_tree_final$frame$var != "<leaf>"), "splits and",
     sum(fit_tree_final$frame$var == "<leaf>"), "leaves\n")
 cat("Resubstitution accuracy:", sprintf("%.3f",
     mean(predict(fit_tree_final, dev, type = "class") == dev$churn)), "\n")

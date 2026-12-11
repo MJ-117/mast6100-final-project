@@ -227,18 +227,18 @@ Churn rate: 26.54%  (95% CI 25.52% to 27.58%)
      phone_service     0.012      2
             gender     0.009      2
 
-Effect of the structural-level collapse on Cramer's V:
-          variable v_all v_internet change
-    multiple_lines 0.040      0.003 -0.038
-   online_security 0.171      0.281  0.110
-     online_backup 0.082      0.196  0.114
- device_protection 0.066      0.177  0.111
-      tech_support 0.165      0.274  0.110
-      streaming_tv 0.063      0.037 -0.026
-  streaming_movies 0.061      0.040 -0.021
-Security, support, backup and device protection are stronger among internet
-users; streaming and multiple lines are not, because their variation is mostly
-between internet and non-internet customers rather than within the group.
+Pooled association against association within the applicable group:
+          variable          group pooled within difference
+   online_security internet users  0.171  0.281      0.110
+     online_backup internet users  0.082  0.196      0.114
+ device_protection internet users  0.066  0.177      0.111
+      tech_support internet users  0.165  0.274      0.110
+      streaming_tv internet users  0.063  0.037     -0.026
+  streaming_movies internet users  0.061  0.040     -0.021
+    multiple_lines    phone users  0.040  0.040      0.000
+Security, support, backup and device protection are stronger within internet
+users; streaming is not, and multiple_lines is unchanged within phone users.
+The pooled figures therefore mix 'service not applicable' with 'service declined'.
 
 Point-biserial correlation with churn (positive means higher churn):
   tenure           r = -0.352
@@ -270,7 +270,7 @@ STAGE 3: LOGISTIC REGRESSION AND LINEAR DISCRIMINANT ANALYSIS
 
 --- 1. Split ----------------------------------------------------------
 Development rows: 4929   Test rows: 2114 
-Churn rate: development 26.54%, test 26.54%
+Churn rate in the development rows: 26.54%
 Fold sizes: 987, 986, 986, 985, 985 
 Churn rate per fold: 26.55%, 26.57%, 26.57%, 26.50%, 26.50% 
 
@@ -425,7 +425,7 @@ Chosen cp: 0.003   (cross-validated AUC 0.8093 )
 A tree with cp near zero grows until every leaf is pure or too small; the
 tuning table shows whether that complexity buys any held-out accuracy.
 
-Final tree:  46 splits and 24 leaves
+Final tree:  23 splits and 24 leaves
 Resubstitution accuracy: 0.817 
 
 Ten most important splits in the final tree (by improvement):
@@ -489,15 +489,15 @@ Development rows: 4929   Design-matrix columns: 21
 Predictors: 17 
 
 --- 1. Five-fold cross-validation over three architectures ------------
-  fitting mlp_16 ... 7.9 s
-  fitting mlp_32_16 ... 8.6 s
-  fitting mlp_64_32 ... 18.1 s
+  fitting mlp_16 ... 8.6 s
+  fitting mlp_32_16 ... 8.7 s
+  fitting mlp_64_32 ... 18.0 s
 
 Cross-validated metrics:
      model hidden parameters fit_seconds   auc pr_auc brier log_loss
-    mlp_16     16        369        7.92 0.840  0.652 0.137    0.422
- mlp_32_16  32-16       1249        8.56 0.838  0.644 0.138    0.425
- mlp_64_32  64-32       3521       18.06 0.837  0.642 0.139    0.426
+    mlp_16     16        369        8.55 0.840  0.652 0.137    0.422
+ mlp_32_16  32-16       1249        8.73 0.838  0.644 0.138    0.425
+ mlp_64_32  64-32       3521       18.02 0.837  0.642 0.139    0.426
  accuracy_05 sens_05 spec_05 youden accuracy_j sens_j spec_j
        0.801   0.528   0.900  0.296      0.759  0.776  0.753
        0.798   0.521   0.898  0.310      0.768  0.752  0.774
@@ -518,6 +518,14 @@ Metrics on the development rows (optimistic; 15% of them also chose the epoch):
 Cross-validated AUC for the same architecture: 0.8400 
 
 Stage 5 complete. Test rows still untouched: 2114 
+
+----------------------------------------------------------------------
+>>> R/05b_gradient_check.R
+Gradient check: central finite difference against backpropagation
+                      architecture parameters max_relative_error
+        one hidden layer (5 units)         31    8.316133502e-08
+ two hidden layers (4 and 2 units)         33    1.509083807e-06
+Every weight and bias agrees to better than 1e-5 relative error.
 
 ----------------------------------------------------------------------
 >>> R/06_evaluation.R
@@ -661,5 +669,5 @@ AUC by contract type (logistic model):
 
 Stage 6 complete. The test set has now been used once, for this comparison.
 
-Run finished: 2026-12-09 19:38:53 
-Elapsed: 4.15 minutes
+Run finished: 2026-12-11 12:25:05 
+Elapsed: 4.13 minutes

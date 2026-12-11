@@ -164,27 +164,31 @@ association <- data.frame(
 association$cramers_v <- round(association$cramers_v, 3)
 print_table(association)
 
-# The seven service variables had a structural "No internet service" level,
-# collapsed to "No" in stage 1. That merges customers to whom the service does
-# not apply (a low-churn group) with customers who declined it (a high-churn
-# group), which attenuates the association with churn. The comparison below
-# shows the size of that attenuation; the modelling decision is kept because the
-# collapsed level is the one a scoring model would actually see.
+# The six internet-service variables had a structural "No internet service"
+# level and multiple_lines had "No phone service"; both were collapsed to "No"
+# in stage 1. The table compares the pooled association with the association
+# within the group to which each service applies. It is a population
+# comparison, not the causal effect of the collapse.
+internet_vars <- c("online_security", "online_backup", "device_protection",
+                   "tech_support", "streaming_tv", "streaming_movies")
 internet_only <- clean[clean$internet_service != "No", ]
-service_vars <- c("multiple_lines", "online_security", "online_backup",
-                  "device_protection", "tech_support", "streaming_tv",
-                  "streaming_movies")
-attenuation <- data.frame(
-  variable = service_vars,
-  v_all = vapply(service_vars, function(v) cramers_v(clean[[v]], clean$churn), numeric(1)),
-  v_internet = vapply(service_vars, function(v) cramers_v(internet_only[[v]], internet_only$churn), numeric(1))
+phone_only <- clean[clean$phone_service != "No", ]
+attenuation <- rbind(
+  do.call(rbind, lapply(internet_vars, function(v) {
+    data.frame(variable = v, group = "internet users",
+               pooled = cramers_v(clean[[v]], clean$churn),
+               within = cramers_v(internet_only[[v]], internet_only$churn))
+  })),
+  data.frame(variable = "multiple_lines", group = "phone users",
+             pooled = cramers_v(clean$multiple_lines, clean$churn),
+             within = cramers_v(phone_only$multiple_lines, phone_only$churn))
 )
-attenuation$change <- attenuation$v_internet - attenuation$v_all
-cat("\nEffect of the structural-level collapse on Cramer's V:\n")
+attenuation$difference <- attenuation$within - attenuation$pooled
+cat("\nPooled association against association within the applicable group:\n")
 print_table(attenuation %>% mutate(across(where(is.numeric), ~ round(.x, 3))), digits = 3)
-cat("Security, support, backup and device protection are stronger among internet\n")
-cat("users; streaming and multiple lines are not, because their variation is mostly\n")
-cat("between internet and non-internet customers rather than within the group.\n")
+cat("Security, support, backup and device protection are stronger within internet\n")
+cat("users; streaming is not, and multiple_lines is unchanged within phone users.\n")
+cat("The pooled figures therefore mix 'service not applicable' with 'service declined'.\n")
 
 # Point-biserial correlation is the ordinary Pearson correlation between a 0/1
 # target and a numeric predictor, so it is comparable in sign and magnitude.
