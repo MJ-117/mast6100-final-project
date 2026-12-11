@@ -85,7 +85,7 @@ in the calibration results.
 
 The data are the IBM Telco Customer Churn sample, published by IBM with its
 sample notebooks and mirrored in the public repository
-\texttt{IBM/telco-customer-churn-on-icp4d}. The file contains 7,043 customers and
+\texttt{IBM/telco-customer-churn-on-icp4d} \cite{ibm}. The file contains 7,043 customers and
 21 columns: one identifier, 19 predictors and the binary target \texttt{Churn}
 (1,869 Yes, 5,174 No, 26.54\%). Table~\ref{tab:variables} groups the predictors.
 
@@ -148,7 +148,7 @@ final comparison.
 
 \subsection{Logistic regression}
 
-For a customer with predictor vector $x_i$, the logistic model is
+For a customer with predictor vector $x_i$, the logistic model \cite{islr,esl} is
 \begin{equation}
 \log\frac{p_i}{1-p_i} = \beta_0 + x_i^\top\beta,
 \qquad p_i = \frac{1}{1+e^{-(\beta_0+x_i^\top\beta)}} .
@@ -176,7 +176,7 @@ predictors and a largest generalised VIF root of 1.46.
 
 \subsection{Linear discriminant analysis}
 
-LDA models each class as a multivariate normal with a class-specific mean
+Linear discriminant analysis \cite{fisher,islr} models each class as a multivariate normal with a class-specific mean
 $\mu_k$ and a shared covariance $\Sigma$. By Bayes' rule the posterior is
 proportional to $\pi_k f_k(x)$, and because the quadratic terms cancel, the
 decision reduces to the linear discriminant
@@ -194,7 +194,7 @@ shared covariance, rather than a linear logit.
 
 \subsection{Classification tree}
 
-A tree partitions the predictor space recursively. At each node it chooses the
+A classification tree \cite{islr,esl} partitions the predictor space recursively. At each node it chooses the
 split that most reduces Gini impurity,
 \begin{equation}
 G=1-\sum_{k}p_k^2,
@@ -216,7 +216,7 @@ tuned tree used in the comparison has 24 leaves and is fitted at $cp=0.003$.}
 
 \subsection{Random forest}
 
-A random forest fits $B$ trees. Each tree sees a bootstrap sample of the rows and,
+A random forest \cite{breiman} fits $B$ trees. Each tree sees a bootstrap sample of the rows and,
 at every split, only a random subset of \texttt{mtry} predictors. The forest
 prediction is the average of the tree probabilities. If individual trees have
 variance $\sigma^2$ and pairwise correlation $\rho$, the variance of the average
@@ -231,7 +231,7 @@ and the out-of-bag error is 0.205.
 
 \subsection{Neural network}
 
-The network has one or two hidden layers of ReLU units and a sigmoid output:
+The feed-forward network \cite{goodfellow} has one or two hidden layers of ReLU units and a sigmoid output:
 \begin{align}
 z^{(1)} &= W^{(1)}x + b^{(1)}, & a^{(1)} &= \max(0,z^{(1)}),\\
 z^{(2)} &= W^{(2)}a^{(1)} + b^{(2)}, & a^{(2)} &= \max(0,z^{(2)}),\\
@@ -264,19 +264,19 @@ bias vector.
 \subsection{Validation and metrics}
 
 Every model is fitted on the same development rows and the same five
-stratified folds. Discrimination is measured by the area under the ROC curve,
+stratified folds. Discrimination is measured by the area under the ROC curve \cite{fawcett},
 \begin{equation}
 \mathrm{AUC}=P(\hat p_{+}>\hat p_{-}),
 \end{equation}
 the probability that a randomly chosen churner receives a higher risk than a
 randomly chosen non-churner. Because the positive class is 26.54\%, the
 area under the precision-recall curve is also reported. Probabilities are judged
-by the Brier score, $\frac1n\sum(\hat p_i-y_i)^2$, by log loss, and by a
+by the Brier score \cite{brier}, $\frac1n\sum(\hat p_i-y_i)^2$, by log loss, and by a
 calibration regression of the outcome on the logit of the prediction; a
 perfectly calibrated model has slope 1 and intercept 0.
 
 Three thresholds are chosen on the out-of-fold predictions, never on the test
-set: the Youden threshold, which maximises sensitivity plus specificity minus
+set: the Youden threshold \cite{youden}, which maximises sensitivity plus specificity minus
 one; the cut-off that reaches 80\% sensitivity; and a cost rule. If every
 contacted customer costs $c_{\text{offer}}$ and a lost customer costs
 $c_{\text{lost}}$, contacting is worthwhile when
@@ -285,7 +285,7 @@ $c_{\text{offer}} < c_{\text{lost}}\,p$, so the threshold is
 p^{*}=\frac{c_{\text{offer}}}{c_{\text{lost}}} .
 \end{equation}
 With 50 per offer and 500 per lost customer, $p^{*}=0.10$. Models are compared on
-the test set with paired DeLong tests, which account for the correlation between
+the test set with paired DeLong tests \cite{delong}, which account for the correlation between
 two ROC curves computed on the same rows.
 
 \pagebreak[3]
@@ -412,7 +412,7 @@ The logistic model is calibrated: slope 0.984, mean predicted risk 0.258 against
 an observed rate of 0.265. LDA and the networks are slightly over-confident, with
 slopes between 0.88 and 0.91. The random forest is the clear failure: slope 0.729
 and mean predicted risk 0.220. Its probabilities are too extreme at both ends,
-which matters as soon as a threshold is used. Platt scaling, a one-variable
+which matters as soon as a threshold is used. Platt scaling \cite{platt}, a one-variable
 logistic regression fitted on the out-of-fold forest predictions, moves the slope
 to 1.028 and the mean to 0.258 without changing the ranking
 (Figure~\ref{fig:calibration}).
